@@ -502,7 +502,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.2.6';
+const VERSION='1.2.8';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -620,7 +620,7 @@ function rowHTML(it,o={}){
 const section=(title,items,o={})=>items.length?`<section class="sec"><h2 class="sec-h ${o.cls||''}"><span>${title}</span><span class="count">${o.right??items.length}</span></h2><div class="list">${items.map(i=>rowHTML(i,o)).join('')}</div></section>`:'';
 const quickAdd=(ph,form='quick')=>`<form class="quick" data-form="${form}"><input id="quickInput" placeholder="${ph||'Add something…'}" enterkeyhint="go" autocomplete="off" autocorrect="on"><button type="submit" aria-label="Sort and add">${I.plus}</button></form>`;
 
-function greeting(){const h=new Date().getHours();return (h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening')+', sir.'}
+function greeting(){const h=new Date().getHours();return (h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening')+(S.settings.title==='maam'?', ma\'am':', sir')}
 function viewToday(){
   const t=todayStr();const now=new Date();
   const mine=S.items.filter(i=>i.projectId===HOME_ID);
@@ -1146,6 +1146,7 @@ function openSettings(){
   const th=S.settings.theme;const lb=S.settings.lastBackup;
   const badgeOK='setAppBadge' in navigator;
   openSheet(`${sheetHead('Settings')}
+    <div class="field"><span>Greeting</span><div class="seg" style="margin:0">${[['sir','Male (sir)'],['maam','Female (ma\'am)']].map(([v,l])=>`<button class="${(S.settings.title||'sir')===v?'on':''}" data-act="greet-title" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="field"><span>Appearance</span><div class="seg" style="margin:0">${[['auto','Auto'],['dark','Dark'],['light','Light']].map(([v,l])=>`<button class="${th===v?'on':''}" data-act="theme" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="divider"></div>
     <div class="field"><span>Backup</span><div class="small" style="margin-bottom:10px">${lb?`Last backup: ${new Date(lb).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}.`:'No backup yet.'} Your data only lives on this phone, so back up now and then. Save the file to the Files app or iCloud Drive.</div>
@@ -1249,6 +1250,7 @@ document.addEventListener('click',e=>{
     case 'edit-delete':{const x=EDIT;closeSheet();deleteItem(x);break}
     case 'ics':{const it=S.items.find(i=>i.id===EDIT);it&&addToAppleCal(it);break}
     case 'gcal':{const it=S.items.find(i=>i.id===EDIT);it&&addToGoogleCal(it);break}
+    case 'greet-title':S.settings.title=el.dataset.v;save(false);render();openSettings();break;
     case 'theme':S.settings.theme=el.dataset.v;save(false);applyTheme();openSettings();break;
     case 'export':exportBackup();break;
     case 'export-list':openExportSheet();break;
