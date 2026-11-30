@@ -23,7 +23,7 @@ Home is a quick checklist: tap the mic, then type or talk, and it's added straig
 
 ## Talking to Jarvis
 
-Tap the glowing mic button, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
+Tap the robot button in the middle of the bottom bar, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
 
 - **Name the project** anywhere in what you say (from any tab except Home), or a nickname you've set for it. Words that are a letter or two off still match ("kitchen re model" works for Kitchen Remodel).
 - **Purchases:** buy, order, pick up, "need a…", or any price ("$70", "seventy bucks"). Stores like Amazon, Target, or "from Adafruit" fill in the store.
