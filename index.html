@@ -89,6 +89,10 @@ main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .swipe.s-left .swipe-bg{background:var(--danger-soft)}.swipe.s-left .bg-del{opacity:1}
 .row{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);min-height:58px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .22s ease}
 .row.dragging{transition:none}
+.swipe.lifted{z-index:5;overflow:visible}
+.swipe.lifted .row{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:14px;transition:background .15s}
+.swipe.lifted+.swipe .row,.swipe+.swipe.lifted .row{border-top-color:transparent}
+body.is-dragging{overflow:hidden;touch-action:none}
 .check{width:24px;height:24px;border-radius:50%;border:1.6px solid var(--text3);display:grid;place-items:center;flex:none;color:transparent}
 .check svg.i{width:14px;height:14px;stroke-width:2.6}
 .row.is-done .check{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -502,7 +506,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.2.9';
+const VERSION='1.3.2';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -608,7 +612,7 @@ function rowHTML(it,o={}){
   if(it.price!=null&&it.price!=='')meta.push(`<span class="price">${money(it.price)}</span>`);
   if(it.store)meta.push(`<span>${esc(it.store)}</span>`);
   const assign=o.assign?`<div class="assign">${[HOME,...activeProjects()].map(q=>`<button class="chip" data-act="assign" data-pid="${q.id}"><i class="dot" style="background:${q.color}"></i>${esc(q.name)}</button>`).join('')||'<span class="small">Create a project first, then file items here.</span>'}</div>`:'';
-  return `<div class="swipe" data-id="${it.id}"><div class="swipe-bg"><span class="bg-done">${I.check}${fin?'Undo':'Done'}</span><span class="bg-del">Delete${I.trash}</span></div>
+  return `<div class="swipe" data-id="${it.id}">
   <div class="row ${fin&&!o.arrivedRow?'is-done':''}">
     ${o.buyRow||o.arrivedRow?'':`<button class="check" data-act="toggle" aria-label="${fin?'Mark not done':'Mark done'}">${I.check}</button>`}
     <div class="row-main"${o.noEdit?'':' data-act="edit"'}><div class="row-title">${it.flag?`<span class="flag">${I.flag}</span>`:''}${tIcon}<span class="txt">${esc(it.title)}</span></div>${meta.length?`<div class="row-meta">${meta.join('')}</div>`:''}${assign}${o.buyRow?`<div class="buy-acts"><button class="pill ${it.status==='ordered'?'st-ordered':'pill-off'}" data-act="mark-ordered">${it.status==='ordered'?I.check:''}Ordered</button><button class="pill pill-off" data-act="mark-arrived">Arrived</button></div>`:''}</div>
@@ -617,19 +621,19 @@ function rowHTML(it,o={}){
     ${o.reorder?`<div class="reorder"><button data-act="up" aria-label="Move up">${I.up}</button><button data-act="down" aria-label="Move down">${I.down}</button></div>`:''}
   </div></div>`;
 }
-const section=(title,items,o={})=>items.length?`<section class="sec"><h2 class="sec-h ${o.cls||''}"><span>${title}</span><span class="count">${o.right??items.length}</span></h2><div class="list">${items.map(i=>rowHTML(i,o)).join('')}</div></section>`:'';
+const section=(title,items,o={})=>items.length?`<section class="sec"><h2 class="sec-h ${o.cls||''}"><span>${title}</span><span class="count">${o.right??items.length}</span></h2><div class="list"${o.sortable?' data-sort':''}>${items.map(i=>rowHTML(i,o)).join('')}</div></section>`:'';
 const quickAdd=(ph,form='quick')=>`<form class="quick" data-form="${form}"><input id="quickInput" placeholder="${ph||'Add something…'}" enterkeyhint="go" autocomplete="off" autocorrect="on"><button type="submit" aria-label="Sort and add">${I.plus}</button></form>`;
 
 function greeting(){const h=new Date().getHours();return (h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening')+(S.settings.title==='maam'?', ma\'am':', sir')}
 function viewToday(){
   const t=todayStr();const now=new Date();
   const mine=S.items.filter(i=>i.projectId===HOME_ID);
-  const open=mine.filter(i=>!isFinished(i)).sort((a,b)=>(b.flag-a.flag)||((a.due?0:1)-(b.due?0:1))||(a.due&&b.due?byDue(a,b):0)||(b.created||b.order)-(a.created||a.order));
+  const open=mine.filter(i=>!isFinished(i)).sort((a,b)=>a.order-b.order);
   const done=mine.filter(isFinished).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const projDue=S.items.filter(i=>i.projectId&&i.projectId!==HOME_ID&&!isFinished(i)&&i.due&&i.due<=t).sort(byDue);
   const unsorted=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
   let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>${greeting()}</h1></div>`;
-  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list">${open.map(i=>rowHTML(i,{hideProject:true,noEdit:true})).join('')}</div></section>`
+  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list" data-sort>${open.map(i=>rowHTML(i,{hideProject:true,noEdit:true})).join('')}</div></section>`
     :`<div class="empty"><h3>All systems clear</h3>Nothing on your list.</div>`;
   if(done.length)html+=`<button class="txt-btn" data-act="toggle-home-done" style="margin:-8px 2px 10px">${ui.homeDone?'Hide':'Show'} finished (${done.length})</button>${ui.homeDone?`<div class="list" style="margin-bottom:22px">${done.map(i=>rowHTML(i,{hideProject:true,del:true,noEdit:true})).join('')}</div>`:''}`;
   if(projDue.length)html+=section('Due in projects',projDue,{cls:projDue.some(i=>i.due<t)?'danger':''});
@@ -659,8 +663,7 @@ function viewProject(){
     <div class="bar" style="margin:0 2px"><i style="width:${st.pct}%"></i></div>
     <div class="seg"><button class="${ui.projTab==='tasks'?'on':''}" data-act="proj-tab" data-v="tasks">Tasks</button><button class="${ui.projTab==='buy'?'on':''}" data-act="proj-tab" data-v="buy">Purchases</button><button class="${ui.projTab==='done'?'on':''}" data-act="proj-tab" data-v="done">Done</button></div>`;
   html+=quickAdd(ui.projTab==='buy'?`Add something to buy for ${esc(p.name)}…`:`Add to ${esc(p.name)}…`);
-  if(list.length&&ui.projTab!=='done')html+=`<div class="toolbar"><button class="txt-btn" data-act="reorder">${ui.reorder?'Finish reordering':'Reorder'}</button></div>`;
-  html+=list.length?`<div class="list">${list.map(i=>rowHTML(i,{hideProject:true,reorder:ui.reorder&&ui.projTab!=='done',del:ui.projTab==='done'})).join('')}</div>`
+  html+=list.length?`<div class="list"${ui.projTab!=='done'?' data-sort':''}>${list.map(i=>rowHTML(i,{hideProject:true,del:ui.projTab==='done'})).join('')}</div>`
     :`<div class="empty">${ui.projTab==='done'?'Finished items will show up here.':ui.projTab==='buy'?'Nothing to buy for this project.':'No open tasks. Nice.'}</div>`;
   return html;
 }
@@ -677,15 +680,15 @@ function viewBuy(){
     <div class="mini-seg"><button class="${ui.buyView!=='added'?'on':''}" data-act="buy-view" data-v="project">By project</button><button class="${ui.buyView==='added'?'on':''}" data-act="buy-view" data-v="added">${arrivedTab?'Recent':'Order added'}</button></div></div>`;
   if(!shown.length)return html+`<div class="empty">${arrivedTab?'Items you mark as arrived show up here.':all.length?'Everything has arrived.':'No purchases yet. Add one above or tap the mic.'}</div>`;
   const o={buyRow:!arrivedTab,arrivedRow:arrivedTab};
-  const sortFn=arrivedTab?(a,b)=>(b.doneAt||0)-(a.doneAt||0):(a,b)=>(a.created||a.order)-(b.created||b.order);
+  const sortFn=arrivedTab?(a,b)=>(b.doneAt||0)-(a.doneAt||0):(a,b)=>a.order-b.order;
   if(ui.buyView==='added'){
-    html+=`<div class="list">${shown.slice().sort(sortFn).map(i=>rowHTML(i,o)).join('')}</div>`;
+    html+=`<div class="list"${arrivedTab?'':' data-sort'}>${shown.slice().sort(sortFn).map(i=>rowHTML(i,o)).join('')}</div>`;
   }else{
     const groups=[{id:null,name:'Unsorted',color:'var(--warn)'},HOME,...activeProjects(),...S.projects.filter(p=>p.archived)];
     groups.forEach(g=>{
       const items=shown.filter(i=>(i.projectId||null)===g.id).sort(sortFn);
       if(!items.length)return;
-      html+=section(`<span class="tag"><i class="dot" style="background:${g.color}"></i>${esc(g.name)}</span>`,items,{...o,hideProject:true});
+      html+=section(`<span class="tag"><i class="dot" style="background:${g.color}"></i>${esc(g.name)}</span>`,items,{...o,hideProject:true,sortable:!arrivedTab});
     });
   }
   return html;
@@ -694,7 +697,7 @@ function viewBuy(){
 function viewUnsorted(){
   const items=S.items.filter(i=>!i.projectId&&!isFinished(i)).sort((a,b)=>a.order-b.order);
   let html=`<div class="hero"><div class="date mono">${items.length} waiting</div><h1>Unsorted</h1><div class="sub">Tap a project to file each item.</div></div>`;
-  return html+(items.length?`<div class="list">${items.map(i=>rowHTML(i,{hideProject:true,assign:true})).join('')}</div>`:`<div class="empty"><h3>Nothing to sort</h3>Anything Jarvis can't match to a project lands here.</div>`);
+  return html+(items.length?`<div class="list" data-sort>${items.map(i=>rowHTML(i,{hideProject:true,assign:true})).join('')}</div>`:`<div class="empty"><h3>Nothing to sort</h3>Anything Jarvis can't match to a project lands here.</div>`);
 }
 
 function renderTabbar(){
@@ -735,7 +738,6 @@ function toggleItem(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;
   const before={done:it.done,status:it.status,doneAt:it.doneAt};
   const val=!isFinished(it);setFinished(it,val);save();render();
-  if(val)toast('Done','Undo',()=>{Object.assign(it,before);save();render()});
 }
 function deleteItem(id){
   const idx=S.items.findIndex(i=>i.id===id);if(idx<0)return;
@@ -856,7 +858,8 @@ function saveReview(){
 function addHomeItem(text){
   let t=text.replace(/\s+/g,' ').trim().replace(/[.]+$/,'');
   t=t.charAt(0).toUpperCase()+t.slice(1);
-  const it={id:uid(),type:'task',title:t,projectId:HOME_ID,due:null,time:null,flag:false,done:false,doneAt:null,notes:'',price:null,store:'',link:'',status:'needed',created:Date.now(),order:Date.now()};
+  const ho=S.items.filter(i=>i.projectId===HOME_ID).map(i=>+i.order||0);
+  const it={id:uid(),type:'task',title:t,projectId:HOME_ID,due:null,time:null,flag:false,done:false,doneAt:null,notes:'',price:null,store:'',link:'',status:'needed',created:Date.now(),order:ho.length?Math.min(...ho)-1:Date.now()};
   S.items.push(it);lastBatch={itemIds:[it.id],projIds:[]};save();render();
   toast('Added','Undo',undoBatch);
 }
@@ -1158,6 +1161,7 @@ function openSettings(){
       <p><b>Purchases:</b> buy, order, pick up, "need a…", or a price ("$70", "seventy bucks").</p>
       <p><b>Reminders:</b> "remind me", "don't forget".</p>
       <p><b>Dates:</b> today, tomorrow, Friday, next week, in 3 days, Dec 3, end of the month. <b>Times:</b> at 3pm, morning, tonight.</p>
+      <p><b>Rearrange:</b> press and hold an item, then drag it.</p>
       <p><b>One at a time:</b> each capture adds a single item. Add the next one after you save.</p>
       <p><b>Commands:</b> "new project called Garden", "undo".</p></div>
     <div class="divider"></div>
@@ -1230,7 +1234,7 @@ document.addEventListener('click',e=>{
       if(it.status==='ordered'){it.status='needed';it.orderedAt=null}else{it.status='ordered';it.orderedAt=Date.now()}save();render();break}
     case 'mark-arrived':{const it=S.items.find(i=>i.id===id);if(!it)break;const before={status:it.status,doneAt:it.doneAt};
       it.status='arrived';it.doneAt=Date.now();save();render();
-      toast('Moved to Arrived','Undo',()=>{Object.assign(it,before);save();render()});break}
+      break}
     case 'toggle-home-done':ui.homeDone=!ui.homeDone;render();break;
     case 'toggle-archived':ui.showArchived=!ui.showArchived;render();break;
     case 'new-project':openProjectForm();break;
@@ -1292,28 +1296,49 @@ document.addEventListener('input',e=>{
   if(rv&&RV&&(t.dataset.f==='title'||t.dataset.f==='price'))RV.items[+rv.dataset.i][t.dataset.f]=t.value;
 });
 
-/* swipe gestures */
-let sw=null,swipeJustEnded=false;
+/* gestures: long-press to drag and rearrange */
+let swipeJustEnded=false,drag=null,lp=null;
 const view=$('#view');
+function cancelLP(){if(lp){clearTimeout(lp.t);lp=null}}
 view.addEventListener('touchstart',e=>{
-  const row=e.target.closest('.swipe .row');if(!row||ui.reorder||e.target.closest('.assign'))return;
-  const x=e.touches[0].clientX;if(x<24||x>innerWidth-24)return;
-  sw={row,wrap:row.parentElement,x0:x,y0:e.touches[0].clientY,dx:0,active:false};
+  const row=e.target.closest('.swipe .row');if(!row||e.target.closest('.assign')||e.target.closest('button'))return;
+  const wrap=row.parentElement;const list=wrap.parentElement;
+  if(!list||!list.hasAttribute('data-sort'))return;
+  const t=e.touches[0];cancelLP();
+  lp={t:setTimeout(()=>{lp=null;startDrag(wrap)},420),x:t.clientX,y:t.clientY};
 },{passive:true});
 view.addEventListener('touchmove',e=>{
-  if(!sw)return;const dx=e.touches[0].clientX-sw.x0,dy=e.touches[0].clientY-sw.y0;
-  if(!sw.active){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(Math.abs(dx)>10)sw.active=true;else return}
-  e.preventDefault();sw.dx=dx;sw.row.classList.add('dragging');sw.row.style.transform=`translateX(${dx}px)`;
-  sw.wrap.classList.toggle('s-right',dx>0);sw.wrap.classList.toggle('s-left',dx<0);
+  const t=e.touches[0];
+  if(drag){e.preventDefault();moveDrag(t.clientY);return}
+  if(lp&&(Math.abs(t.clientX-lp.x)>8||Math.abs(t.clientY-lp.y)>8))cancelLP();
 },{passive:false});
-view.addEventListener('touchend',()=>{
-  if(!sw)return;const {row,wrap,dx,active}=sw;sw=null;if(!active)return;
+view.addEventListener('touchend',()=>{cancelLP();if(drag)endDrag()});
+view.addEventListener('touchcancel',()=>{cancelLP();if(drag)endDrag()});
+view.addEventListener('contextmenu',e=>{if(e.target.closest('.swipe'))e.preventDefault()});
+function startDrag(wrap){
+  drag={wrap,list:wrap.parentElement};
+  wrap.classList.add('lifted');document.body.classList.add('is-dragging');
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+}
+function moveDrag(y){
+  const {wrap,list}=drag;
+  if(y<110)window.scrollBy(0,-12);else if(y>innerHeight-150)window.scrollBy(0,12);
+  const sibs=[...list.children].filter(el=>el!==wrap&&el.classList.contains('swipe'));
+  let before=null;
+  for(const el of sibs){const r=el.getBoundingClientRect();if(y<r.top+r.height/2){before=el;break}}
+  if(before){if(wrap.nextElementSibling!==before)list.insertBefore(wrap,before)}
+  else if(list.lastElementChild!==wrap)list.appendChild(wrap);
+}
+function endDrag(){
+  const {wrap,list}=drag;drag=null;
+  wrap.classList.remove('lifted');document.body.classList.remove('is-dragging');
   swipeJustEnded=true;setTimeout(()=>swipeJustEnded=false,350);
-  row.classList.remove('dragging');const id=wrap.dataset.id;
-  if(dx>90){row.style.transform='translateX(100%)';setTimeout(()=>toggleItem(id),180)}
-  else if(dx<-90){row.style.transform='translateX(-100%)';setTimeout(()=>deleteItem(id),180)}
-  else{row.style.transform='';setTimeout(()=>wrap.classList.remove('s-left','s-right'),220)}
-});
+  const items=[...list.children].filter(el=>el.classList.contains('swipe')).map(el=>S.items.find(i=>i.id===el.dataset.id)).filter(Boolean);
+  const orders=items.map(i=>+i.order||0).sort((a,b)=>a-b);
+  for(let k=1;k<orders.length;k++)if(orders[k]<=orders[k-1])orders[k]=orders[k-1]+0.001;
+  items.forEach((it,k)=>it.order=orders[k]);
+  save();render();
+}
 
 /* keyboard-aware sheet height */
 if(window.visualViewport){const vv=()=>{document.documentElement.style.setProperty('--vvh',visualViewport.height+'px');$('#sheetWrap').style.top=visualViewport.offsetTop+'px'};visualViewport.addEventListener('resize',vv);visualViewport.addEventListener('scroll',vv);vv()}

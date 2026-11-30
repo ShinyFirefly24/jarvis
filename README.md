@@ -19,7 +19,7 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 
 **Home** is for tasks outside your projects. Anything added on Home stays there, even if you name a project. Finished items hide under **Show finished**, where each one has a delete button. If something on a project is overdue or due today, it also shows at the bottom of Home under **Due in projects**.
 
-Home is a quick checklist: tap the mic, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap the circle to check it off, or swipe.
+Home is a quick checklist: tap the mic, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap the circle to check it off.
 
 ## Talking to Jarvis
 
@@ -38,14 +38,14 @@ There's also a **Listen** button in the mic panel. If iOS ever allows speech rec
 
 ## Using it
 
-- **Swipe right** on an item to mark it done. **Swipe left** to delete. Both have Undo.
+- Tap the **circle** to mark an item done (tap it again in the finished list to bring it back). Finished items can be deleted from the **Done** / **Show finished** / **Arrived** lists with the trash button, or open a project item and tap the trash button.
 - **Tap** an item to edit it, add a price, store, link, or notes.
 - **To Buy** lists every purchase. Switch between **By project** and **Order added**.
   - Tap **Ordered** when you've ordered something. It shows the date you marked it. Tap again to undo.
-  - Tap **Arrived** and it moves to the **Arrived** tab, where each item has a trash button to delete it.
+  - Tap **Arrived** and it moves to the **Arrived** tab, where each item has a trash button to delete it (with Undo).
 - Elsewhere (Today, a project's Purchases tab), tap the status pill on a purchase to move it along.
 - **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it.
-- In a project, **Reorder** lets you move items up and down.
+- **Press and hold** any item on Home, in a project, on To Buy, or in Unsorted, then **drag** to move it. Let go to drop it in place.
 - In a project's **Done** tab, each finished item has a **trash button** to delete it in one tap (with Undo).
 
 ## Download a list
