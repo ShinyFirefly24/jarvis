@@ -45,7 +45,7 @@ There's also a **Listen** button in the mic panel. If iOS ever allows speech rec
   - Tap **Arrived** and it moves to the **Arrived** tab, where each item has a trash button to delete it (with Undo).
 - Elsewhere (Today, a project's Purchases tab), tap the status pill on a purchase to move it along.
 - **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it.
-- **Press and hold** any item on Home, in a project, on To Buy, or in Unsorted, then **drag** to move it. Let go to drop it in place.
+- **Press and hold** any item on Home, in a project, on To Buy, or in Unsorted, or any project on the Projects tab, then **drag** to move it. Let go to drop it in place.
 - In a project's **Done** tab, each finished item has a **trash button** to delete it in one tap (with Undo).
 
 ## Download a list

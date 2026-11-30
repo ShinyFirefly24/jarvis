@@ -93,6 +93,8 @@ main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .row{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);min-height:58px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .22s ease}
 .row.dragging{transition:none}
 .swipe.lifted{z-index:5;overflow:visible}
+.prow.lifted{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:14px}
+.prow.lifted+.prow,.prow+.prow.lifted{border-top-color:transparent}
 .swipe.lifted .row{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:14px;transition:background .15s}
 .swipe.lifted+.swipe .row,.swipe+.swipe.lifted .row{border-top-color:transparent}
 body.is-dragging{overflow:hidden;touch-action:none}
@@ -509,7 +511,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.3.4';
+const VERSION='1.3.5';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -645,9 +647,9 @@ function viewToday(){
 
 function viewProjects(){
   const act=activeProjects(),arch=S.projects.filter(p=>p.archived);
-  const prow=p=>{const st=stats(p);return `<button class="prow" data-act="open-project" data-pid="${p.id}"><i class="dot" style="background:${p.color};width:10px;height:10px;box-shadow:0 0 8px ${p.color}"></i><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">${st.open} open${st.openSpend?` · <span class="price">${money(st.openSpend)}</span> to buy`:''}${st.total?` · ${st.pct}%`:''}</div><div class="bar"><i style="width:${st.pct}%"></i></div></div><span class="chev">${I.chev}</span></button>`};
+  const prow=p=>{const st=stats(p);return `<button class="prow" data-act="open-project" data-pid="${p.id}" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><i class="dot" style="background:${p.color};width:10px;height:10px;box-shadow:0 0 8px ${p.color}"></i><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">${st.open} open${st.openSpend?` · <span class="price">${money(st.openSpend)}</span> to buy`:''}${st.total?` · ${st.pct}%`:''}</div><div class="bar"><i style="width:${st.pct}%"></i></div></div><span class="chev">${I.chev}</span></button>`};
   let html=`<div class="hero"><div class="date mono">${act.length} active</div><h1>Projects</h1></div>`;
-  html+=act.length?`<div class="list">${act.map(prow).join('')}</div>`:`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
+  html+=act.length?`<div class="list" data-sort="projects">${act.map(prow).join('')}</div>`:`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
   html+=`<div style="height:12px"></div><button class="btn block" data-act="new-project">${I.plus}New project</button>`;
   if(arch.length)html+=`<div style="height:22px"></div><button class="txt-btn" data-act="toggle-archived">${ui.showArchived?'Hide':'Show'} archived (${arch.length})</button>${ui.showArchived?`<div class="list" style="margin-top:8px;opacity:.75">${arch.map(prow).join('')}</div>`:''}`;
   return html;
@@ -1164,7 +1166,7 @@ function openSettings(){
       <p><b>Purchases:</b> buy, order, pick up, "need a…", or a price ("$70", "seventy bucks").</p>
       <p><b>Reminders:</b> "remind me", "don't forget".</p>
       <p><b>Dates:</b> today, tomorrow, Friday, next week, in 3 days, Dec 3, end of the month. <b>Times:</b> at 3pm, morning, tonight.</p>
-      <p><b>Rearrange:</b> press and hold an item, then drag it.</p>
+      <p><b>Rearrange:</b> press and hold an item or project, then drag it.</p>
       <p><b>One at a time:</b> each capture adds a single item. Add the next one after you save.</p>
       <p><b>Commands:</b> "new project called Garden", "undo".</p></div>
     <div class="divider"></div>
@@ -1304,8 +1306,10 @@ let swipeJustEnded=false,drag=null,lp=null;
 const view=$('#view');
 function cancelLP(){if(lp){clearTimeout(lp.t);lp=null}}
 view.addEventListener('touchstart',e=>{
-  const row=e.target.closest('.swipe .row');if(!row||e.target.closest('.assign')||e.target.closest('button'))return;
-  const wrap=row.parentElement;const list=wrap.parentElement;
+  let wrap,list;
+  const prow=e.target.closest('.list[data-sort="projects"] > .prow');
+  if(prow){wrap=prow;list=prow.parentElement}
+  else{const row=e.target.closest('.swipe .row');if(!row||e.target.closest('.assign')||e.target.closest('button'))return;wrap=row.parentElement;list=wrap.parentElement}
   if(!list||!list.hasAttribute('data-sort'))return;
   const t=e.touches[0];cancelLP();
   lp={t:setTimeout(()=>{lp=null;startDrag(wrap)},420),x:t.clientX,y:t.clientY};
@@ -1326,7 +1330,7 @@ function startDrag(wrap){
 function moveDrag(y){
   const {wrap,list}=drag;
   if(y<110)window.scrollBy(0,-12);else if(y>innerHeight-150)window.scrollBy(0,12);
-  const sibs=[...list.children].filter(el=>el!==wrap&&el.classList.contains('swipe'));
+  const sibs=[...list.children].filter(el=>el!==wrap&&(el.classList.contains('swipe')||el.classList.contains('prow')));
   let before=null;
   for(const el of sibs){const r=el.getBoundingClientRect();if(y<r.top+r.height/2){before=el;break}}
   if(before){if(wrap.nextElementSibling!==before)list.insertBefore(wrap,before)}
@@ -1336,6 +1340,12 @@ function endDrag(){
   const {wrap,list}=drag;drag=null;
   wrap.classList.remove('lifted');document.body.classList.remove('is-dragging');
   swipeJustEnded=true;setTimeout(()=>swipeJustEnded=false,350);
+  if(list.dataset.sort==='projects'){
+    const ids=[...list.children].filter(el=>el.classList.contains('prow')).map(el=>el.dataset.pid);
+    const moved=ids.map(id=>S.projects.find(p=>p.id===id)).filter(Boolean);
+    S.projects=[...moved,...S.projects.filter(p=>!ids.includes(p.id))];
+    save();render();return;
+  }
   const items=[...list.children].filter(el=>el.classList.contains('swipe')).map(el=>S.items.find(i=>i.id===el.dataset.id)).filter(Boolean);
   const orders=items.map(i=>+i.order||0).sort((a,b)=>a-b);
   for(let k=1;k<orders.length;k++)if(orders[k]<=orders[k-1])orders[k]=orders[k-1]+0.001;
