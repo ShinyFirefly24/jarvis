@@ -502,7 +502,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.2.5';
+const VERSION='1.2.6';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -620,6 +620,7 @@ function rowHTML(it,o={}){
 const section=(title,items,o={})=>items.length?`<section class="sec"><h2 class="sec-h ${o.cls||''}"><span>${title}</span><span class="count">${o.right??items.length}</span></h2><div class="list">${items.map(i=>rowHTML(i,o)).join('')}</div></section>`:'';
 const quickAdd=(ph,form='quick')=>`<form class="quick" data-form="${form}"><input id="quickInput" placeholder="${ph||'Add something…'}" enterkeyhint="go" autocomplete="off" autocorrect="on"><button type="submit" aria-label="Sort and add">${I.plus}</button></form>`;
 
+function greeting(){const h=new Date().getHours();return (h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening')+', sir.'}
 function viewToday(){
   const t=todayStr();const now=new Date();
   const mine=S.items.filter(i=>i.projectId===HOME_ID);
@@ -627,9 +628,8 @@ function viewToday(){
   const done=mine.filter(isFinished).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const projDue=S.items.filter(i=>i.projectId&&i.projectId!==HOME_ID&&!isFinished(i)&&i.due&&i.due<=t).sort(byDue);
   const unsorted=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
-  let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>Home</h1><div class="sub">Tasks outside your projects.</div></div>`;
+  let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>${greeting()}</h1></div>`;
   html+=quickAdd('Add a task…','quick-home');
-  if(unsorted)html+=`<button class="banner warn" data-act="tab" data-tab="unsorted">${I.tray}<span class="grow">${unsorted} unsorted item${unsorted>1?'s':''} waiting for a project</span>${I.chev}</button><div style="height:10px"></div>`;
   html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list">${open.map(i=>rowHTML(i,{hideProject:true,noEdit:true})).join('')}</div></section>`
     :`<div class="empty"><h3>All systems clear</h3>Nothing on your list.</div>`;
   if(done.length)html+=`<button class="txt-btn" data-act="toggle-home-done" style="margin:-8px 2px 10px">${ui.homeDone?'Hide':'Show'} finished (${done.length})</button>${ui.homeDone?`<div class="list" style="margin-bottom:22px">${done.map(i=>rowHTML(i,{hideProject:true,del:true,noEdit:true})).join('')}</div>`:''}`;
@@ -1328,7 +1328,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;if(document.body.classList.contains('sheet-open')){updateReady=true;renderBanner();return}refreshing=true;location.reload()});
 }
 let lastDay=todayStr();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){swReg&&swReg.update().catch(()=>{});if(todayStr()!==lastDay){lastDay=todayStr();render()}updateBadge()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){swReg&&swReg.update().catch(()=>{});lastDay=todayStr();if(!document.body.classList.contains('sheet-open'))render();updateBadge()}});
 
 $('#btnSettings').innerHTML=I.gear;$('#btnExport').innerHTML=I.download;
 applyTheme();render();updateBadge();
