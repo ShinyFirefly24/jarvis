@@ -15,17 +15,23 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
 3. **From now on, always open Jarvis from the home screen icon.** The installed app keeps its own storage, separate from Safari. Anything you add in a Safari tab won't show up in the installed app, and Safari can clear its copy after a while.
 
+## Home
+
+**Home** is for tasks outside your projects. Anything added on Home stays there, even if you name a project. Finished items hide under **Show finished**, where each one has a delete button. If something on a project is overdue or due today, it also shows at the bottom of Home under **Due in projects**.
+
+To move a Home item into a project, tap it and change **Project**.
+
 ## Talking to Jarvis
 
 Tap the glowing mic button, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
 
-- **Name the project** anywhere in what you say, or a nickname you've set for it. Words that are a letter or two off still match ("kitchen re model" works for Kitchen Remodel).
+- **Name the project** anywhere in what you say (from any tab except Home), or a nickname you've set for it. Words that are a letter or two off still match ("kitchen re model" works for Kitchen Remodel).
 - **Purchases:** buy, order, pick up, "need a…", or any price ("$70", "seventy bucks"). Stores like Amazon, Target, or "from Adafruit" fill in the store.
 - **Reminders:** "remind me…", "don't forget…".
 - **Dates:** today, tonight, tomorrow, Friday, next Friday, next week, this weekend, in 3 days, Dec 3, the 15th, end of the month.
 - **Times:** at 3, at 3:30pm, noon, morning (9am), afternoon (2pm), evening or tonight (6pm).
 - **Urgent:** say "urgent", "asap", or "important" to flag it.
-- **Several things at once:** use separate sentences, pause, or say "also". A project carries over to the next items until you name a different one.
+- **One item per capture:** everything you say or type in one go becomes a single item. Save it, then add the next.
 - **Commands:** "new project called Garden", "undo".
 
 There's also a **Listen** button in the mic panel. If iOS ever allows speech recognition inside home-screen apps, it lets you talk with one tap. If it doesn't work, Jarvis hides it and you keep using the keyboard mic.
@@ -34,9 +40,13 @@ There's also a **Listen** button in the mic panel. If iOS ever allows speech rec
 
 - **Swipe right** on an item to mark it done. **Swipe left** to delete. Both have Undo.
 - **Tap** an item to edit it, add a price, store, link, or notes.
-- On purchases, tap the **Needed / Ordered / Arrived** pill to move it along.
+- **To Buy** lists every purchase. Switch between **By project** and **Order added**.
+  - Tap **Ordered** when you've ordered something. It shows the date you marked it. Tap again to undo.
+  - Tap **Arrived** and it moves to the **Arrived** tab, where each item has a trash button to delete it.
+- Elsewhere (Today, a project's Purchases tab), tap the status pill on a purchase to move it along.
 - **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it.
 - In a project, **Reorder** lets you move items up and down.
+- In a project's **Done** tab, each finished item has a **trash button** to delete it in one tap (with Undo).
 
 ## Download a list
 

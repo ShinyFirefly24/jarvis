@@ -465,7 +465,7 @@ const Parser = (() => {
         continue;
       }
       const it={type:'task',title:'',projectId:null,due:null,time:null,flag:false,price:null,store:null,ambiguous:false,heard:seg.trim()};
-      const pm=findProject(s,work);
+      const pm=opts.noMatch?null:findProject(s,work);
       if(pm&&!pm.ambiguous){it.projectId=pm.p.id;last=pm.p.id;s=cutSpan(s,pm.start,pm.end)}
       else if(pm&&pm.ambiguous){it.ambiguous=true;s=cutSpan(s,pm.start,pm.end)}
       else if(last)it.projectId=last;
@@ -501,7 +501,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.1.1';
+const VERSION='1.2.2';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -510,6 +510,7 @@ const TYPES={task:'Task',purchase:'Purchase',reminder:'Reminder'};
 
 const P=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I={
+  home:P('<path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10 19v-5h4v5"/>'),
   today:P('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
   projects:P('<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/>'),
   bag:P('<path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>'),
@@ -546,7 +547,7 @@ function load(){
   return defaults();
 }
 let S=load();
-(function fixOrphans(){const ids=new Set(S.projects.map(p=>p.id));let n=0;S.items.forEach(i=>{if(i.projectId&&!ids.has(i.projectId)){i.projectId=null;n++}if(i.type==='purchase'&&!i.status)i.status='needed'});if(n)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})();
+(function fixOrphans(){const ids=new Set([...S.projects.map(p=>p.id),'__home']);let n=0;S.items.forEach(i=>{if(i.projectId&&!ids.has(i.projectId)){i.projectId=null;n++}if(i.type==='purchase'&&!i.status)i.status='needed'});if(n)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})();
 let ui={tab:'today',projectId:null,projTab:'tasks',buyTab:'open',buyView:'project',reorder:false,showArchived:false,installHidden:false};
 let lastBatch=null,updateReady=false,swReg=null;
 function save(dirty=true){
@@ -564,7 +565,9 @@ const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,
 const addDaysStr=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const daysBetween=(a,b)=>Math.round((parseYmd(b)-parseYmd(a))/864e5);
 const money=n=>'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:(n%1)?2:0,maximumFractionDigits:2});
-const proj=id=>S.projects.find(p=>p.id===id);
+const HOME_ID='__home';
+const HOME={id:HOME_ID,name:'Home',color:'#7fd4ff',nicknames:[],virtual:true};
+const proj=id=>id===HOME_ID?HOME:S.projects.find(p=>p.id===id);
 const isFinished=it=>it.type==='purchase'?it.status==='arrived':!!it.done;
 const activeProjects=()=>S.projects.filter(p=>!p.archived);
 
@@ -603,7 +606,7 @@ function rowHTML(it,o={}){
   const d=o.arrivedRow?'':dueHTML(it);if(d)meta.push(d);
   if(it.price!=null&&it.price!=='')meta.push(`<span class="price">${money(it.price)}</span>`);
   if(it.store)meta.push(`<span>${esc(it.store)}</span>`);
-  const assign=o.assign?`<div class="assign">${activeProjects().map(q=>`<button class="chip" data-act="assign" data-pid="${q.id}"><i class="dot" style="background:${q.color}"></i>${esc(q.name)}</button>`).join('')||'<span class="small">Create a project first, then file items here.</span>'}</div>`:'';
+  const assign=o.assign?`<div class="assign">${[HOME,...activeProjects()].map(q=>`<button class="chip" data-act="assign" data-pid="${q.id}"><i class="dot" style="background:${q.color}"></i>${esc(q.name)}</button>`).join('')||'<span class="small">Create a project first, then file items here.</span>'}</div>`:'';
   return `<div class="swipe" data-id="${it.id}"><div class="swipe-bg"><span class="bg-done">${I.check}${fin?'Undo':'Done'}</span><span class="bg-del">Delete${I.trash}</span></div>
   <div class="row ${fin&&!o.arrivedRow?'is-done':''}">
     ${o.buyRow||o.arrivedRow?'':`<button class="check" data-act="toggle" aria-label="${fin?'Mark not done':'Mark done'}">${I.check}</button>`}
@@ -617,31 +620,19 @@ const section=(title,items,o={})=>items.length?`<section class="sec"><h2 class="
 const quickAdd=ph=>`<form class="quick" data-form="quick"><input id="quickInput" placeholder="${ph||'Add something…'}" enterkeyhint="go" autocomplete="off" autocorrect="on"><button type="submit" aria-label="Sort and add">${I.plus}</button></form>`;
 
 function viewToday(){
-  const t=todayStr();const open=S.items.filter(i=>!isFinished(i));
-  const overdue=open.filter(i=>i.due&&i.due<t).sort(byDue);
-  const today=open.filter(i=>i.due===t).sort(byDue);
-  const week=open.filter(i=>i.due&&i.due>t&&i.due<=addDaysStr(t,7)).sort(byDue);
-  const flagged=open.filter(i=>!i.due&&i.flag).sort(byDue);
-  const unsorted=open.filter(i=>!i.projectId).length;
-  const buys=open.filter(i=>i.type==='purchase');
-  const buyTotal=buys.reduce((a,i)=>a+(+i.price||0),0);
-  const now=new Date();const h=now.getHours();
-  const greet=h<5?'Working late':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  const dueCount=overdue.length+today.length;
-  let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>${greet}</h1><div class="sub">${dueCount?`${dueCount} thing${dueCount>1?'s':''} due${overdue.length?`, ${overdue.length} overdue`:''}.`:'Nothing due today.'}</div></div>`;
-  if(!S.projects.length&&!S.items.length){
-    return html+`<div class="card welcome"><h3 style="margin:0 0 4px;font-size:18px">Welcome to Jarvis</h3><div class="small">Your projects, to-dos, and shopping lists in one place.</div>
-      <ol><li>Create your first project.</li><li>Tap the mic, then tap the microphone key on your keyboard and talk.</li><li>Check what Jarvis sorted and tap <b>Save</b>.</li></ol>
-      <button class="btn primary block" data-act="new-project">${I.plus}Create a project</button></div>`;
-  }
-  html+=quickAdd('Add something…');
+  const t=todayStr();const now=new Date();
+  const mine=S.items.filter(i=>i.projectId===HOME_ID);
+  const open=mine.filter(i=>!isFinished(i)).sort((a,b)=>(b.flag-a.flag)||((a.due?0:1)-(b.due?0:1))||(a.due&&b.due?byDue(a,b):0)||(b.created||b.order)-(a.created||a.order));
+  const done=mine.filter(isFinished).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const projDue=S.items.filter(i=>i.projectId&&i.projectId!==HOME_ID&&!isFinished(i)&&i.due&&i.due<=t).sort(byDue);
+  const unsorted=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
+  let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>Home</h1><div class="sub">Tasks outside your projects.</div></div>`;
+  html+=quickAdd('Add a task…');
   if(unsorted)html+=`<button class="banner warn" data-act="tab" data-tab="unsorted">${I.tray}<span class="grow">${unsorted} unsorted item${unsorted>1?'s':''} waiting for a project</span>${I.chev}</button><div style="height:10px"></div>`;
-  html+=section('Overdue',overdue,{cls:'danger'})+section('Today',today)+section('Flagged',flagged)+section('Next 7 days',week);
-  if(buys.length){
-    html+=`<section class="sec"><h2 class="sec-h"><span>To Buy</span><span class="count price">${money(buyTotal)}</span></h2><div class="list">${buys.sort((a,b)=>(a.status==='ordered')-(b.status==='ordered')||a.order-b.order).slice(0,3).map(i=>rowHTML(i)).join('')}</div>
-      ${buys.length>3?`<button class="txt-btn" data-act="tab" data-tab="buy" style="margin-top:6px">See all ${buys.length} purchases</button>`:''}</section>`;
-  }
-  if(!overdue.length&&!today.length&&!week.length&&!flagged.length&&!buys.length)html+=`<div class="empty"><h3>All clear</h3>Nothing due this week. Tap the mic to add something.</div>`;
+  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list">${open.map(i=>rowHTML(i,{hideProject:true})).join('')}</div></section>`
+    :`<div class="empty"><h3>All systems clear</h3>Nothing on your list.</div>`;
+  if(done.length)html+=`<button class="txt-btn" data-act="toggle-home-done" style="margin:-8px 2px 10px">${ui.homeDone?'Hide':'Show'} finished (${done.length})</button>${ui.homeDone?`<div class="list" style="margin-bottom:22px">${done.map(i=>rowHTML(i,{hideProject:true,del:true})).join('')}</div>`:''}`;
+  if(projDue.length)html+=section('Due in projects',projDue,{cls:projDue.some(i=>i.due<t)?'danger':''});
   return html;
 }
 
@@ -690,7 +681,7 @@ function viewBuy(){
   if(ui.buyView==='added'){
     html+=`<div class="list">${shown.slice().sort(sortFn).map(i=>rowHTML(i,o)).join('')}</div>`;
   }else{
-    const groups=[{id:null,name:'Unsorted',color:'var(--warn)'},...activeProjects(),...S.projects.filter(p=>p.archived)];
+    const groups=[{id:null,name:'Unsorted',color:'var(--warn)'},HOME,...activeProjects(),...S.projects.filter(p=>p.archived)];
     groups.forEach(g=>{
       const items=shown.filter(i=>(i.projectId||null)===g.id).sort(sortFn);
       if(!items.length)return;
@@ -709,7 +700,7 @@ function viewUnsorted(){
 function renderTabbar(){
   const n=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
   const t=(id,icon,label,badge)=>`<button class="tab ${ui.tab===id?'on':''}" data-act="tab" data-tab="${id}">${icon}<span>${label}</span>${badge?`<span class="badge">${badge}</span>`:''}</button>`;
-  $('#tabbar').innerHTML=t('today',I.today,'Today')+t('projects',I.projects,'Projects')+`<button class="mic" data-act="capture" aria-label="Tell Jarvis">${I.mic}</button>`+t('buy',I.bag,'To Buy')+t('unsorted',I.tray,'Unsorted',n);
+  $('#tabbar').innerHTML=t('today',I.home,'Home')+t('projects',I.projects,'Projects')+`<button class="mic" data-act="capture" aria-label="Tell Jarvis">${I.mic}</button>`+t('buy',I.bag,'To Buy')+t('unsorted',I.tray,'Unsorted',n);
 }
 function renderBanner(){
   let html='';
@@ -779,17 +770,17 @@ function closeSheet(){
 const sheetHead=t=>`<div class="sheet-head"><h3>${t}</h3><button class="icon-btn" data-act="close-sheet" aria-label="Close">${I.x}</button></div>`;
 function projectOptions(sel,extra=[]){
   const ps=[...activeProjects(),...extra];
-  return `<option value="">Unsorted</option>`+ps.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+  return `<option value="${HOME_ID}" ${sel===HOME_ID?'selected':''}>Home (no project)</option><option value="" ${!sel?'selected':''}>Unsorted</option>`+ps.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
 }
 
 /* capture */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let srWorks=SR?null:false,rec=null;
 function openCapture(prefill){
-  const ctx=ui.tab==='projects'&&ui.projectId?proj(ui.projectId):null;
+  const ctx=ui.tab==='projects'&&ui.projectId?proj(ui.projectId):ui.tab==='today'?HOME:null;
   openSheet(`<div class="cap">${sheetHead('Tell Jarvis')}
     <label class="field"><textarea id="capText" placeholder="Tap the microphone key on your keyboard and talk…" autocapitalize="sentences">${esc(prefill||'')}</textarea></label>
-    <div class="cap-hint">${I.key}<span>Try: “Garden, buy potting soil, about $20, by Friday.” Each capture adds one item.${ctx?` Items with no project go to <b>${esc(ctx.name)}</b>.`:''}${(ui.tab==='buy'||(ctx&&ui.projTab==='buy'))?' It will be added as a purchase. No price needed.':''}</span></div>
+    <div class="cap-hint">${I.key}<span>Try: “Garden, buy potting soil, about $20, by Friday.” Each capture adds one item.${ctx?(ctx.virtual?' This goes on your <b>Home</b> list.':` Items with no project go to <b>${esc(ctx.name)}</b>.`):''}${(ui.tab==='buy'||(ctx&&ui.projTab==='buy'))?' It will be added as a purchase. No price needed.':''}</span></div>
     <div class="btn-row">${srWorks!==false?`<button class="btn" data-act="listen" id="listenBtn">${I.mic}Listen</button>`:''}<button class="btn primary" data-act="sort">${I.spark}Sort it</button></div></div>`,stopListening);
   const ta=$('#capText');ta.focus();
 }
@@ -811,7 +802,8 @@ let RV=null;
 function runParse(text){
   const ctx=ui.tab==='projects'&&ui.projectId?ui.projectId:null;
   const buyCtx=ui.tab==='buy'||(ui.tab==='projects'&&ui.projectId&&ui.projTab==='buy');
-  const res=Parser.parse(text,S.projects.filter(p=>!p.archived),{defaultProjectId:ctx,defaultType:buyCtx?'purchase':null});
+  const onHome=ui.tab==='today';
+  const res=Parser.parse(text,S.projects.filter(p=>!p.archived),{defaultProjectId:onHome?HOME_ID:ctx,noMatch:onHome,defaultType:buyCtx?'purchase':null});
   if(res.commands.some(c=>c.cmd==='undo')&&!res.items.length){undoBatch();return}
   if(!res.items.length&&!res.commands.length){toast("Jarvis didn't find anything to add.");return}
   RV={items:res.items.map(i=>({...i,status:i.status||'needed'})),commands:res.commands.filter(c=>c.cmd==='newProject'),text};
@@ -980,7 +972,7 @@ function summaryBlock(stats){return {h:96,draw(ctx,y){
 function buildDoc({kind,scope,done}){
   const m=document.createElement('canvas').getContext('2d');
   const t=todayStr();
-  let groups=[...activeProjects(),...S.projects.filter(p=>p.archived),{id:null,name:'Unsorted',color:'#9aa3af'}];
+  let groups=[HOME,...activeProjects(),...S.projects.filter(p=>p.archived),{id:null,name:'Unsorted',color:'#9aa3af'}];
   if(scope)groups=groups.filter(g=>g.id===scope);
   const SO={needed:0,ordered:1,arrived:2};
   const purch=g=>S.items.filter(i=>(i.projectId||null)===g.id&&i.type==='purchase'&&(done||i.status!=='arrived')).sort((a,b)=>SO[a.status]-SO[b.status]||a.order-b.order);
@@ -1147,7 +1139,8 @@ function openSettings(){
     ${badgeOK?`<div class="divider"></div><div class="field"><span>Icon badge</span><div class="small" style="margin-bottom:10px">Shows how many items are due today on the app icon. Needs notification permission.</div><button class="btn block" data-act="badge-perm">${typeof Notification!=='undefined'&&Notification.permission==='granted'?'Badge is on':'Turn on icon badge'}</button></div>`:''}
     <div class="divider"></div>
     <div class="help"><span class="small">How to talk to Jarvis</span>
-      <p><b>Name the project</b> anywhere in what you say. Nicknames work too.</p>
+      <p><b>Home:</b> tasks outside your projects.</p>
+      <p><b>Name the project</b> anywhere in what you say (from any other tab). Nicknames work too.</p>
       <p><b>Purchases:</b> buy, order, pick up, "need a…", or a price ("$70", "seventy bucks").</p>
       <p><b>Reminders:</b> "remind me", "don't forget".</p>
       <p><b>Dates:</b> today, tomorrow, Friday, next week, in 3 days, Dec 3, end of the month. <b>Times:</b> at 3pm, morning, tonight.</p>
@@ -1216,6 +1209,7 @@ document.addEventListener('click',e=>{
     case 'mark-arrived':{const it=S.items.find(i=>i.id===id);if(!it)break;const before={status:it.status,doneAt:it.doneAt};
       it.status='arrived';it.doneAt=Date.now();save();render();
       toast('Moved to Arrived','Undo',()=>{Object.assign(it,before);save();render()});break}
+    case 'toggle-home-done':ui.homeDone=!ui.homeDone;render();break;
     case 'toggle-archived':ui.showArchived=!ui.showArchived;render();break;
     case 'new-project':openProjectForm();break;
     case 'edit-project':openProjectForm(ui.projectId);break;
