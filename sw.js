@@ -1,6 +1,6 @@
-// Jarvis service worker: makes the app open offline and controls updates.
-// When you upload a new version, change VERSION here (and in index.html) so phones pick it up.
-const VERSION = '1.2.2';
+// Jarvis service worker: keeps the app working offline and makes updates arrive on their own.
+// When you upload a new version, change VERSION here (and in index.html).
+const VERSION = '1.2.3';
 const CACHE = 'jarvis-' + VERSION;
 const ASSETS = [
   './',
@@ -12,8 +12,13 @@ const ASSETS = [
   './fonts/dm-mono-500.woff2'
 ];
 
+// Install: download fresh copies (skip the browser's own cache), then take over right away.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -28,14 +33,31 @@ self.addEventListener('message', e => {
   if (e.data === 'skipWaiting') self.skipWaiting();
 });
 
+const timeout = ms => new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+
+  // The app page: try the network first so you always get the latest version when online.
+  // Fall back to the saved copy when offline or the network is slow.
   if (req.mode === 'navigate') {
-    e.respondWith(caches.match('./index.html').then(r => r || fetch(req)));
+    e.respondWith(
+      Promise.race([fetch(req, { cache: 'no-store' }), timeout(3500)])
+        .then(res => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put('./index.html', copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
     return;
   }
+
+  // Everything else (icons, font, manifest): saved copy first.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req)));
 });

@@ -73,8 +73,9 @@ Everything lives only on your phone. Go to **Settings → Export** now and then 
 
 When you change the code and upload it again:
 
-1. Change the version number in **both** `sw.js` (`const VERSION = ...`) and `index.html` (`const VERSION = ...`). For example, `1.0.0` becomes `1.0.1`.
-2. Upload the changed files to GitHub.
-3. Open Jarvis. Within a few minutes it shows **"Update available. Tap to refresh."** Tap it. GitHub Pages can take up to about 10 minutes to serve new files.
+1. Change the version number in **both** `sw.js` (`const VERSION = ...`) and `index.html` (`const VERSION = ...`).
+2. Upload the changed files to the **root** of the repo, replacing the old ones. Don't upload the `jarvis` folder itself, or GitHub will put the files in a subfolder.
+3. Wait until the repo's **Actions** tab shows a green check for "pages build and deployment" (usually 1 to 2 minutes).
+4. Close Jarvis completely (swipe it away) and open it again. It picks up the new version on its own.
 
-If you skip the version bump, phones will keep running the old copy.
+To confirm, check the version number at the bottom of **Settings**. If it's still old, tap **Force update** there. Your projects and items aren't affected.

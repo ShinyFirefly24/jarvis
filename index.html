@@ -501,7 +501,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.2.2';
+const VERSION='1.2.3';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -1148,6 +1148,7 @@ function openSettings(){
       <p><b>Commands:</b> "new project called Garden", "undo".</p></div>
     <div class="divider"></div>
     <div class="stat-row"><span class="small mono">Jarvis v${VERSION}</span><button class="txt-btn" data-act="check-update">Check for updates</button></div>
+    <button class="btn block" data-act="force-update" style="margin-top:10px">${I.refresh}Force update</button><div class="small" style="margin-top:6px">Reloads the newest version from the web. Your projects and items stay.</div>
     <div style="height:14px"></div><button class="btn danger block" data-act="erase">Erase everything</button>`);
 }
 async function exportBackup(){
@@ -1169,6 +1170,13 @@ function importBackup(file){
     }catch(e){toast("That file isn't a Jarvis backup.")}
   };
   r.readAsText(file);
+}
+async function forceUpdate(){
+  if(!navigator.onLine){toast("You're offline. Try again when connected.");return}
+  toast('Updating…');
+  try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now());
 }
 function applyTheme(){
   document.documentElement.dataset.theme=S.settings.theme||'auto';
@@ -1236,6 +1244,7 @@ document.addEventListener('click',e=>{
     case 'import':$('#importFile').click();break;
     case 'badge-perm':if(typeof Notification!=='undefined')Notification.requestPermission().then(p=>{updateBadge();toast(p==='granted'?'Icon badge is on':'Permission not granted');openSettings()});break;
     case 'check-update':if(swReg){swReg.update().then(()=>toast(updateReady?'Update ready':'You have the latest version'))}else toast('Updates work once Jarvis is online.');break;
+    case 'force-update':forceUpdate();break;
     case 'update':if(swReg&&swReg.waiting)swReg.waiting.postMessage('skipWaiting');else location.reload();break;
     case 'hide-install':ui.installHidden=true;renderBanner();break;
     case 'erase':if(confirm('Erase all projects and items on this phone? This cannot be undone. Export a backup first if you might want them.')){S=defaults();save(false);ui={...ui,tab:'today',projectId:null};closeSheet();render();toast('Everything erased')}break;
@@ -1300,7 +1309,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
     reg.addEventListener('updatefound',()=>{const nw=reg.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){updateReady=true;renderBanner()}})});
   }).catch(()=>{});
   let refreshing=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;if(document.body.classList.contains('sheet-open')){updateReady=true;renderBanner();return}refreshing=true;location.reload()});
 }
 let lastDay=todayStr();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){swReg&&swReg.update().catch(()=>{});if(todayStr()!==lastDay){lastDay=todayStr();render()}updateBadge()}});
