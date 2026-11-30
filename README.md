@@ -19,7 +19,7 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 
 **Home** is for tasks outside your projects. Anything added on Home stays there, even if you name a project. Finished items hide under **Show finished**, where each one has a delete button. If something on a project is overdue or due today, it also shows at the bottom of Home under **Due in projects**.
 
-Home is a quick checklist: what you type or say is added straight to the list, exactly as written, with no review step. Tap the circle to check it off, or swipe.
+Home is a quick checklist: tap the mic, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap the circle to check it off, or swipe.
 
 ## Talking to Jarvis
 
