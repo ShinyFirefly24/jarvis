@@ -19,7 +19,7 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 
 Tap the glowing mic button, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
 
-- **Name the project** anywhere in what you say, or a nickname you've set for it. Words that are a letter or two off still match ("star moss" works for Starmoss).
+- **Name the project** anywhere in what you say, or a nickname you've set for it. Words that are a letter or two off still match ("kitchen re model" works for Kitchen Remodel).
 - **Purchases:** buy, order, pick up, "need a…", or any price ("$70", "seventy bucks"). Stores like Amazon, Target, or "from Adafruit" fill in the store.
 - **Reminders:** "remind me…", "don't forget…".
 - **Dates:** today, tonight, tomorrow, Friday, next Friday, next week, this weekend, in 3 days, Dec 3, the 15th, end of the month.
@@ -37,6 +37,15 @@ There's also a **Listen** button in the mic panel. If iOS ever allows speech rec
 - On purchases, tap the **Needed / Ordered / Arrived** pill to move it along.
 - **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it.
 - In a project, **Reorder** lets you move items up and down.
+
+## Download a list
+
+Tap the **download icon** at the top (next to Settings) to save or share a list.
+
+- Choose **To-dos**, **Purchases**, or **Both** (a full breakdown grouped by project).
+- Pick one project or all of them, and choose whether to include finished items.
+- **PDF** makes a printable letter-size document. **Photo** makes one tall image, handy for texting or checking in a store.
+- The share sheet opens. Choose **Save to Files**, **Save Image**, or send it straight to someone.
 
 ## Reminders
 

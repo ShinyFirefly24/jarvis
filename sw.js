@@ -1,6 +1,6 @@
 // Jarvis service worker: makes the app open offline and controls updates.
 // When you upload a new version, change VERSION here (and in index.html) so phones pick it up.
-const VERSION = '1.0.0';
+const VERSION = '1.0.4';
 const CACHE = 'jarvis-' + VERSION;
 const ASSETS = [
   './',

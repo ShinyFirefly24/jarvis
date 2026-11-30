@@ -228,7 +228,7 @@ main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 <body>
 <header class="top">
   <div class="brand"><img src="icons/icon-192.png" alt=""><span class="wordmark">JARVIS</span></div>
-  <button class="icon-btn" data-act="settings" aria-label="Settings" id="btnSettings"></button>
+  <div style="display:flex;gap:2px"><button class="icon-btn" data-act="export-list" aria-label="Download a list" id="btnExport"></button><button class="icon-btn" data-act="settings" aria-label="Settings" id="btnSettings"></button></div>
 </header>
 <div id="banner"></div>
 <main id="view"></main>
@@ -497,7 +497,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.0.0';
+const VERSION='1.0.4';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -530,6 +530,8 @@ const I={
   upload:P('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
   refresh:P('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>'),
   share:P('<path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M6 11v8.5h12V11"/>'),
+  photo:P('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.5-4.5-8.5 8"/>'),
+  file:P('<path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>'),
   key:P('<rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.5h8"/>'),
 };
 
@@ -627,7 +629,7 @@ function viewToday(){
   if(unsorted)html+=`<button class="banner warn" data-act="tab" data-tab="unsorted">${I.tray}<span class="grow">${unsorted} unsorted item${unsorted>1?'s':''} waiting for a project</span>${I.chev}</button><div style="height:10px"></div>`;
   html+=section('Overdue',overdue,{cls:'danger'})+section('Today',today)+section('Flagged',flagged)+section('Next 7 days',week);
   if(buys.length){
-    html+=`<section class="sec"><h2 class="sec-h"><span>To buy</span><span class="count price">${money(buyTotal)}</span></h2><div class="list">${buys.sort((a,b)=>(a.status==='ordered')-(b.status==='ordered')||a.order-b.order).slice(0,3).map(i=>rowHTML(i)).join('')}</div>
+    html+=`<section class="sec"><h2 class="sec-h"><span>To Buy</span><span class="count price">${money(buyTotal)}</span></h2><div class="list">${buys.sort((a,b)=>(a.status==='ordered')-(b.status==='ordered')||a.order-b.order).slice(0,3).map(i=>rowHTML(i)).join('')}</div>
       ${buys.length>3?`<button class="txt-btn" data-act="tab" data-tab="buy" style="margin-top:6px">See all ${buys.length} purchases</button>`:''}</section>`;
   }
   if(!overdue.length&&!today.length&&!week.length&&!flagged.length&&!buys.length)html+=`<div class="empty"><h3>All clear</h3>Nothing due this week. Tap the mic to add something.</div>`;
@@ -669,10 +671,10 @@ function viewBuy(){
   const shown=all.filter(i=>f==='open'?i.status!=='arrived':i.status===f);
   const openT=all.filter(i=>i.status!=='arrived').reduce((a,i)=>a+(+i.price||0),0);
   const spentT=all.filter(i=>i.status==='arrived').reduce((a,i)=>a+(+i.price||0),0);
-  let html=`<div class="hero"><div class="date mono">${all.filter(i=>i.status!=='arrived').length} open</div><h1>To buy</h1></div>
+  let html=`<div class="hero"><div class="date mono">${all.filter(i=>i.status!=='arrived').length} open</div><h1>To Buy</h1></div>
    <div class="card stat-row"><div><div class="small">Still to buy</div><div class="big price">${money(openT)}</div></div><div style="text-align:right"><div class="small">Spent</div><div class="big price" style="color:var(--text2)">${money(spentT)}</div></div></div>
    <div class="seg">${[['open','Open'],['needed','Needed'],['ordered','Ordered'],['arrived','Arrived']].map(([v,l])=>`<button class="${f===v?'on':''}" data-act="buy-filter" data-v="${v}">${l}</button>`).join('')}</div>`;
-  if(!shown.length)return html+`<div class="empty">${all.length?'Nothing here.':'No purchases yet. Say something like "Pagecraft, buy a domain, $12".'}</div>`;
+  if(!shown.length)return html+`<div class="empty">${all.length?'Nothing here.':'No purchases yet. Say something like "Garden, buy potting soil, $20".'}</div>`;
   const groups=[...activeProjects(),...S.projects.filter(p=>p.archived),{id:null,name:'Unsorted',color:'var(--text3)'}];
   groups.forEach(g=>{
     const items=shown.filter(i=>(i.projectId||null)===g.id).sort((a,b)=>a.order-b.order);
@@ -692,7 +694,7 @@ function viewUnsorted(){
 function renderTabbar(){
   const n=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
   const t=(id,icon,label,badge)=>`<button class="tab ${ui.tab===id?'on':''}" data-act="tab" data-tab="${id}">${icon}<span>${label}</span>${badge?`<span class="badge">${badge}</span>`:''}</button>`;
-  $('#tabbar').innerHTML=t('today',I.today,'Today')+t('projects',I.projects,'Projects')+`<button class="mic" data-act="capture" aria-label="Tell Jarvis">${I.mic}</button>`+t('buy',I.bag,'To buy')+t('unsorted',I.tray,'Unsorted',n);
+  $('#tabbar').innerHTML=t('today',I.today,'Today')+t('projects',I.projects,'Projects')+`<button class="mic" data-act="capture" aria-label="Tell Jarvis">${I.mic}</button>`+t('buy',I.bag,'To Buy')+t('unsorted',I.tray,'Unsorted',n);
 }
 function renderBanner(){
   let html='';
@@ -772,7 +774,7 @@ function openCapture(prefill){
   const ctx=ui.tab==='projects'&&ui.projectId?proj(ui.projectId):null;
   openSheet(`<div class="cap">${sheetHead('Tell Jarvis')}
     <label class="field"><textarea id="capText" placeholder="Tap the microphone key on your keyboard and talk…" autocapitalize="sentences">${esc(prefill||'')}</textarea></label>
-    <div class="cap-hint">${I.key}<span>Try: “Starmoss, buy a sprite pack, about $70. Pagecraft, fix the date header by Tuesday.”${ctx?` Items with no project go to <b>${esc(ctx.name)}</b>.`:''}</span></div>
+    <div class="cap-hint">${I.key}<span>Try: “Garden, buy potting soil, about $20. Website, fix the contact form by Tuesday.”${ctx?` Items with no project go to <b>${esc(ctx.name)}</b>.`:''}</span></div>
     <div class="btn-row">${srWorks!==false?`<button class="btn" data-act="listen" id="listenBtn">${I.mic}Listen</button>`:''}<button class="btn primary" data-act="sort">${I.spark}Sort it</button></div></div>`,stopListening);
   const ta=$('#capText');ta.focus();
 }
@@ -895,7 +897,7 @@ function icsText(it){
   return lines.join('\r\n');
 }
 function downloadFile(name,text,type){
-  const blob=new Blob([text],{type});const url=URL.createObjectURL(blob);
+  const blob=text instanceof Blob?text:new Blob([text],{type});const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
@@ -913,6 +915,175 @@ function addToGoogleCal(it){
   window.open(url,'_blank','noopener');
 }
 
+/* list export: PDF + photo */
+const DOC={W:1275,H:1650,M:72,HEAD1:170,HEADN:96};
+const DC={text:'#111827',text2:'#5b6676',text3:'#9aa3af',line:'#eceef2',accent:'#0b84c4',warn:'#a96d12',ok:'#1a8f61',danger:'#d14343',bg:'#ffffff',soft:'#f3f5f8'};
+const SANS='-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif';
+const MONO="'DM Mono',ui-monospace,Menlo,monospace";
+const longDate=s=>parseYmd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function wrapText(ctx,text,maxW){const words=String(text).split(/\s+/);const lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(!cur||ctx.measureText(t).width<=maxW)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return lines}
+function spaced(ctx,text,x,y,sp){for(const ch of text){ctx.fillText(ch,x,y);x+=ctx.measureText(ch).width+sp}}
+const RF=20,RL=25,MF=16;
+function rowBlock(m,{title,meta=[],right,rightColor,checked}){
+  const {W,M}=DOC;const x0=M+34;const rightW=right?150:0;
+  m.font=`400 ${MF}px ${SANS}`;let metaW=0;meta.forEach(([t],k)=>{metaW+=m.measureText(t).width+(k?22:0)});
+  m.font=`500 ${RF}px ${SANS}`;
+  const inline=meta.length&&(m.measureText(title).width+28+metaW<=W-M-x0-rightW);
+  const lines=wrapText(m,title,W-M-x0-rightW);
+  const h=9+lines.length*RL+(meta.length&&!inline?20:0)+8;
+  return {h,draw(ctx,y){
+    const by=y+9+RL/2-9;
+    rr(ctx,M+2,by,17,17,4);if(checked){ctx.fillStyle=DC.ok;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(M+6,by+9);ctx.lineTo(M+9.5,by+12.5);ctx.lineTo(M+15,by+5.5);ctx.stroke()}else{ctx.strokeStyle='#b8c0cc';ctx.lineWidth=2;ctx.stroke()}
+    ctx.font=`500 ${RF}px ${SANS}`;ctx.fillStyle=checked?DC.text3:DC.text;
+    lines.forEach((l,i)=>{const yy=y+9+RL*(i+1)-7;ctx.fillText(l,x0,yy);if(checked)ctx.fillRect(x0,yy-7,ctx.measureText(l).width,1.5)});
+    if(meta.length){ctx.font=`400 ${MF}px ${SANS}`;
+      let x=inline?x0+ctx.measureText('').width:x0,yy;
+      if(inline){ctx.font=`500 ${RF}px ${SANS}`;x=x0+ctx.measureText(lines[0]).width+28;ctx.font=`400 ${MF}px ${SANS}`;yy=y+9+RL-7}
+      else yy=y+9+lines.length*RL+13;
+      meta.forEach(([t,c],k)=>{if(k){ctx.fillStyle=DC.text3;ctx.fillText('·',x+7,yy);x+=22}ctx.fillStyle=c||DC.text2;ctx.fillText(t,x,yy);x+=ctx.measureText(t).width})}
+    if(right){ctx.font=`500 ${RF-1}px ${MONO}`;ctx.fillStyle=rightColor||DC.text;ctx.textAlign='right';ctx.fillText(right,W-M,y+9+RL-7);ctx.textAlign='left'}
+    ctx.fillStyle=DC.line;ctx.fillRect(x0,y+h-1,W-M-x0,1.5);
+  }};
+}
+function sectionBlock(name,color,right){return {h:52,keep:true,draw(ctx,y){
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(DOC.M+8,y+31,7,0,7);ctx.fill();
+  ctx.font=`600 25px ${SANS}`;ctx.fillStyle=DC.text;ctx.fillText(name,DOC.M+26,y+39);
+  if(right){ctx.font=`500 18px ${MONO}`;ctx.fillStyle=DC.text2;ctx.textAlign='right';ctx.fillText(right,DOC.W-DOC.M,y+38);ctx.textAlign='left'}
+  ctx.fillStyle='#d3d8e0';ctx.fillRect(DOC.M,y+49,DOC.W-2*DOC.M,2)}}}
+function subBlock(label,right){return {h:34,keep:true,draw(ctx,y){
+  ctx.font=`500 14px ${MONO}`;ctx.fillStyle=DC.text3;spaced(ctx,label.toUpperCase(),DOC.M+34,y+25,2);
+  if(right){ctx.textAlign='right';ctx.fillText(right,DOC.W-DOC.M,y+25);ctx.textAlign='left'}}}}
+const spacer=h=>({h,draw(){}});
+function summaryBlock(stats){return {h:96,draw(ctx,y){
+  const {W,M}=DOC;rr(ctx,M,y+4,W-2*M,80,14);ctx.fillStyle=DC.soft;ctx.fill();
+  const cw=(W-2*M)/stats.length;
+  stats.forEach(([l,v,c],i)=>{const x=M+26+i*cw;ctx.font=`400 15px ${SANS}`;ctx.fillStyle=DC.text2;ctx.fillText(l,x,y+34);ctx.font=`500 28px ${MONO}`;ctx.fillStyle=c||DC.text;ctx.fillText(String(v),x,y+68)});
+}}}
+function buildDoc({kind,scope,done}){
+  const m=document.createElement('canvas').getContext('2d');
+  const t=todayStr();
+  let groups=[...activeProjects(),...S.projects.filter(p=>p.archived),{id:null,name:'Unsorted',color:'#9aa3af'}];
+  if(scope)groups=groups.filter(g=>g.id===scope);
+  const SO={needed:0,ordered:1,arrived:2};
+  const purch=g=>S.items.filter(i=>(i.projectId||null)===g.id&&i.type==='purchase'&&(done||i.status!=='arrived')).sort((a,b)=>SO[a.status]-SO[b.status]||a.order-b.order);
+  const todos=g=>S.items.filter(i=>(i.projectId||null)===g.id&&i.type!=='purchase'&&(done||!i.done)).sort((a,b)=>(!!a.done-!!b.done)||byDue(a,b));
+  const pRow=i=>rowBlock(m,{title:i.title,checked:i.status==='arrived',right:i.price!=null?money(i.price):'',
+    meta:[[STATUS[i.status],{needed:DC.warn,ordered:DC.accent,arrived:DC.ok}[i.status]],...(i.store?[[i.store]]:[]),...(i.due?[['Need by '+longDate(i.due)]]:[]),...(i.link?[['Has link']]:[])]});
+  const tRow=i=>{const meta=[];
+    if(i.due){const od=!i.done&&i.due<t;meta.push([(od?'Overdue · ':i.due===t?'Today · ':'')+longDate(i.due)+(i.time?' · '+fmtTime(i.time):''),od?DC.danger:i.due===t?DC.accent:null])}
+    if(i.type==='reminder')meta.push(['Reminder']);if(i.flag)meta.push(['Urgent',DC.warn]);
+    return rowBlock(m,{title:i.title,checked:!!i.done,meta})};
+  const blocks=[];let rows=0;
+  let openBuy=0,spent=0,buyN=0,ordered=0,openT=0,overdue=0,week=0;
+  for(const g of groups){
+    const P=kind!=='todos'?purch(g):[],T=kind!=='purchases'?todos(g):[];
+    if(!P.length&&!T.length)continue;
+    const sub=P.filter(i=>i.status!=='arrived').reduce((a,i)=>a+(+i.price||0),0);
+    const tOpen=T.filter(i=>!i.done);
+    openBuy+=sub;spent+=P.filter(i=>i.status==='arrived').reduce((a,i)=>a+(+i.price||0),0);
+    buyN+=P.filter(i=>i.status!=='arrived').length;ordered+=P.filter(i=>i.status==='ordered').length;
+    openT+=tOpen.length;overdue+=tOpen.filter(i=>i.due&&i.due<t).length;week+=tOpen.filter(i=>i.due&&i.due>=t&&i.due<=addDaysStr(t,7)).length;
+    const right=kind==='purchases'?money(sub):kind==='todos'?`${tOpen.length} open`:(g.id?`${stats(g).pct}% done`:'');
+    blocks.push(sectionBlock(g.name,g.color,right));
+    if(kind==='both'){
+      if(T.length){blocks.push(subBlock('To-dos',`${tOpen.length} open`));T.forEach(i=>blocks.push(tRow(i)));blocks.push(spacer(6))}
+      if(P.length){blocks.push(subBlock('To Buy',money(sub)));P.forEach(i=>blocks.push(pRow(i)))}
+    }else(P.length?P.map(pRow):T.map(tRow)).forEach(b=>blocks.push(b));
+    blocks.push(spacer(20));rows+=P.length+T.length;
+  }
+  const st=kind==='purchases'?[['Still to buy',money(openBuy)],['Items',buyN],['Ordered',ordered,DC.accent],...(done?[['Spent',money(spent),DC.ok]]:[])]
+    :kind==='todos'?[['Open',openT],['Overdue',overdue,overdue?DC.danger:null],['Due this week',week]]
+    :[['Open to-dos',openT],['Overdue',overdue,overdue?DC.danger:null],['Still to buy',money(openBuy)]];
+  blocks.unshift(summaryBlock(st));
+  const title=kind==='purchases'?'Purchase list':kind==='todos'?'To-do list':'Project breakdown';
+  return {title,scopeLabel:scope?(proj(scope)?.name||'Unsorted'):'All projects',blocks,rows};
+}
+let logoImg=null;
+async function getLogo(){if(logoImg)return logoImg;const im=new Image();im.src='icons/icon-192.png';try{await im.decode();logoImg=im}catch(e){}return logoImg}
+function drawHeader(ctx,doc,first,logo){
+  const {W,M}=DOC;const date=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  if(first){
+    if(logo)ctx.drawImage(logo,M,50,30,30);
+    ctx.font=`500 17px ${MONO}`;ctx.fillStyle=DC.text;spaced(ctx,'JARVIS',M+(logo?42:0),71,5);
+    ctx.font=`400 17px ${SANS}`;ctx.fillStyle=DC.text2;ctx.textAlign='right';ctx.fillText(doc.scopeLabel+'  ·  '+date,W-M,71);ctx.textAlign='left';
+    ctx.font=`700 40px ${SANS}`;ctx.fillStyle=DC.text;ctx.fillText(doc.title,M,140);
+  }else{
+    ctx.font=`500 15px ${MONO}`;ctx.fillStyle=DC.text3;spaced(ctx,'JARVIS',M,62,4);
+    ctx.font=`400 16px ${SANS}`;ctx.textAlign='right';ctx.fillText(doc.title+'  ·  '+doc.scopeLabel,W-M,62);ctx.textAlign='left';
+    ctx.fillStyle=DC.line;ctx.fillRect(M,76,W-2*M,1.5);
+  }
+}
+function newCanvas(h){const c=document.createElement('canvas');c.width=DOC.W;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle=DC.bg;ctx.fillRect(0,0,c.width,c.height);ctx.textBaseline='alphabetic';return [c,ctx]}
+function paginate(blocks){
+  const pages=[];let cur=[],y=DOC.HEAD1;const limit=DOC.H-70;
+  blocks.forEach((b,i)=>{let need=b.h;if(b.keep&&blocks[i+1])need+=blocks[i+1].h;
+    if(y+need>limit&&cur.length){pages.push(cur);cur=[];y=DOC.HEADN}
+    if(!cur.length&&!b.draw.length&&pages.length)return;
+    cur.push([b,y]);y+=b.h});
+  if(cur.length)pages.push(cur);return pages;
+}
+function b64ToBytes(d){const s=atob(d.split(',')[1]);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function makePdf(pages){
+  const enc=new TextEncoder();const parts=[];let len=0;const offs=[];
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(id,fn)=>{offs[id]=len;push(id+' 0 obj\n');fn();push('\nendobj\n')};
+  push('%PDF-1.4\n%âãÏÓ\n');
+  const n=pages.length;
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push(`<< /Type /Pages /Kids [${pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] /Count ${n} >>`));
+  pages.forEach((p,i)=>{const pid=3+3*i,iid=pid+1,cid=pid+2;const cs='q 612 0 0 792 0 0 cm /Im0 Do Q';
+    obj(pid,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`));
+    obj(iid,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);push(p.jpeg);push('\nendstream')});
+    obj(cid,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  });
+  const xo=len;const size=3+3*n;
+  push(`xref\n0 ${size}\n0000000000 65535 f \n`);
+  for(let id=1;id<size;id++)push(String(offs[id]).padStart(10,'0')+' 00000 n \n');
+  push(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function shareOrDownload(blob,name){
+  try{const file=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}
+  catch(e){if(e.name==='AbortError')return}
+  downloadFile(name,blob,blob.type);
+}
+async function exportList(fmt){
+  DOC.W=fmt==='pdf'?1275:900;
+  const doc=buildDoc(ui.exp);
+  if(!doc.rows){toast('Nothing to include for that choice.');return}
+  toast('Preparing…');
+  try{await document.fonts.load(`500 24px 'DM Mono'`)}catch(e){}
+  const logo=await getLogo();
+  const slug=doc.title.toLowerCase().replace(/[^a-z]+/g,'-')+(ui.exp.scope?'-'+(proj(ui.exp.scope)?.name||'unsorted').toLowerCase().replace(/[^a-z0-9]+/g,'-'):'')+'-'+todayStr();
+  let blob,name;
+  if(fmt==='pdf'){
+    const pages=paginate(doc.blocks);const out=[];
+    pages.forEach((pg,i)=>{const [c,ctx]=newCanvas(DOC.H);drawHeader(ctx,doc,i===0,logo);pg.forEach(([b,y])=>b.draw(ctx,y));
+      ctx.font=`400 15px ${SANS}`;ctx.fillStyle=DC.text3;ctx.textAlign='center';ctx.fillText(`${i+1} / ${pages.length}`,DOC.W/2,DOC.H-34);ctx.textAlign='left';
+      out.push({jpeg:b64ToBytes(c.toDataURL('image/jpeg',0.9)),w:c.width,h:c.height})});
+    blob=makePdf(out);name=slug+'.pdf';
+  }else{
+    let total=DOC.HEAD1+doc.blocks.reduce((a,b)=>a+b.h,0)+70;
+    const [c,ctx]=newCanvas(Math.min(total,16000));drawHeader(ctx,doc,true,logo);
+    let y=DOC.HEAD1;for(const b of doc.blocks){if(y+b.h>15900)break;b.draw(ctx,y);y+=b.h}
+    ctx.font=`500 14px ${MONO}`;ctx.fillStyle=DC.text3;ctx.textAlign='center';ctx.fillText('MADE WITH JARVIS',DOC.W/2,Math.min(total,16000)-30);ctx.textAlign='left';
+    blob=await new Promise(r=>c.toBlob(r,'image/png'));name=slug+'.png';
+  }
+  hideToast();await shareOrDownload(blob,name);
+}
+function openExportSheet(){
+  if(!ui.exp||!sheetIsExport){ui.exp={kind:ui.tab==='buy'?'purchases':(ui.tab==='projects'&&ui.projectId)?'both':'todos',scope:ui.tab==='projects'&&ui.projectId?ui.projectId:'',done:false}}
+  sheetIsExport=true;const e=ui.exp;
+  openSheet(`${sheetHead('Download a list')}
+    <div class="field"><span>What to include</span><div class="seg" style="margin:0">${[['todos','To-dos'],['purchases','Purchases'],['both','Both']].map(([v,l])=>`<button class="${e.kind===v?'on':''}" data-act="exp-kind" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <label class="field"><span>Project</span><select data-exp="scope"><option value="">All projects</option>${S.projects.map(p=>`<option value="${p.id}" ${p.id===e.scope?'selected':''}>${esc(p.name)}${p.archived?' (archived)':''}</option>`).join('')}</select></label>
+    <div class="toggle-row"><span>Include finished items</span><button type="button" class="switch ${e.done?'on':''}" data-act="exp-done" aria-label="Include finished items"></button></div>
+    <div class="btn-row" style="margin-top:10px"><button class="btn" data-act="exp-photo">${I.photo}Photo</button><button class="btn primary" data-act="exp-pdf">${I.file}PDF</button></div>
+    <div class="small" style="margin-top:12px">Opens the share sheet. Choose <b>Save Image</b> for the photo or <b>Save to Files</b> for the PDF, or send it straight to someone.</div>`,()=>{sheetIsExport=false});
+}
+let sheetIsExport=false;
+
 /* projects */
 let PEDIT=null;
 function openProjectForm(id){
@@ -920,8 +1091,8 @@ function openProjectForm(id){
   const color=p?p.color:COLORS[S.projects.length%COLORS.length];
   const st=p?stats(p):null;
   openSheet(`<form data-form="project" id="projForm">${sheetHead(p?'Edit project':'New project')}
-    <label class="field"><span>Name</span><input class="input" name="name" value="${esc(p?p.name:'')}" placeholder="Starmoss Fleet" required></label>
-    <label class="field"><span>Nicknames (comma separated)</span><input class="input" name="nicknames" value="${esc(p?(p.nicknames||[]).join(', '):'')}" placeholder="space game, starmoss"></label>
+    <label class="field"><span>Name</span><input class="input" name="name" value="${esc(p?p.name:'')}" placeholder="Kitchen Remodel" required></label>
+    <label class="field"><span>Nicknames (comma separated)</span><input class="input" name="nicknames" value="${esc(p?(p.nicknames||[]).join(', '):'')}" placeholder="kitchen, reno"></label>
     <div class="small" style="margin:-6px 0 14px">Say a name or nickname and Jarvis files things here. Misheard versions that are one or two letters off still match.</div>
     <div class="field"><span>Color</span><div class="swatches">${COLORS.map(c=>`<button type="button" class="swatch ${c===color?'on':''}" style="background:${c}" data-act="swatch" data-c="${c}" aria-label="Color"></button>`).join('')}</div><input type="hidden" name="color" value="${color}"></div>
     ${p?`<div class="toggle-row"><span>Archived</span><button type="button" class="switch ${p.archived?'on':''}" data-act="switch" data-name="archived" aria-label="Archived"></button></div>`:''}
@@ -1039,6 +1210,11 @@ document.addEventListener('click',e=>{
     case 'gcal':{const it=S.items.find(i=>i.id===EDIT);it&&addToGoogleCal(it);break}
     case 'theme':S.settings.theme=el.dataset.v;save(false);applyTheme();openSettings();break;
     case 'export':exportBackup();break;
+    case 'export-list':openExportSheet();break;
+    case 'exp-kind':ui.exp.kind=el.dataset.v;openExportSheet();break;
+    case 'exp-done':ui.exp.done=!ui.exp.done;el.classList.toggle('on',ui.exp.done);break;
+    case 'exp-pdf':exportList('pdf');break;
+    case 'exp-photo':exportList('photo');break;
     case 'import':$('#importFile').click();break;
     case 'badge-perm':if(typeof Notification!=='undefined')Notification.requestPermission().then(p=>{updateBadge();toast(p==='granted'?'Icon badge is on':'Permission not granted');openSettings()});break;
     case 'check-update':if(swReg){swReg.update().then(()=>toast(updateReady?'Update ready':'You have the latest version'))}else toast('Updates work once Jarvis is online.');break;
@@ -1055,6 +1231,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.exp==='scope'){ui.exp.scope=t.value;return}
   if(t.id==='importFile'){if(t.files[0])importBackup(t.files[0]);t.value='';return}
   const rv=t.closest('.rv');
   if(rv&&RV&&t.dataset.f){
@@ -1110,7 +1287,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 let lastDay=todayStr();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){swReg&&swReg.update().catch(()=>{});if(todayStr()!==lastDay){lastDay=todayStr();render()}updateBadge()}});
 
-$('#btnSettings').innerHTML=I.gear;
+$('#btnSettings').innerHTML=I.gear;$('#btnExport').innerHTML=I.download;
 applyTheme();render();updateBadge();
 </script>
 </body>
