@@ -1,0 +1,61 @@
+# Jarvis
+
+Your projects, to-dos, and things to buy, sorted from what you say. It runs entirely on your iPhone: no account, no server, no AI. Your data never leaves the phone.
+
+## Put it on GitHub Pages
+
+1. Create a new **public** repository on GitHub, for example `jarvis`.
+2. Upload everything in this folder to the root of the repo: `index.html`, `manifest.json`, `sw.js`, `README.md`, `icons/`, and `fonts/`. Keep the folder names exactly as they are.
+3. In the repo, go to **Settings → Pages**. Under "Build and deployment", set **Source** to *Deploy from a branch*, choose branch **main** and folder **/ (root)**, then **Save**.
+4. After a minute or two, your app will be at `https://YOUR-USERNAME.github.io/jarvis/`.
+
+## Install it on your iPhone
+
+1. Open that link in **Safari**.
+2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
+3. **From now on, always open Jarvis from the home screen icon.** The installed app keeps its own storage, separate from Safari. Anything you add in a Safari tab won't show up in the installed app, and Safari can clear its copy after a while.
+
+## Talking to Jarvis
+
+Tap the glowing mic button, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
+
+- **Name the project** anywhere in what you say, or a nickname you've set for it. Words that are a letter or two off still match ("star moss" works for Starmoss).
+- **Purchases:** buy, order, pick up, "need a…", or any price ("$70", "seventy bucks"). Stores like Amazon, Target, or "from Adafruit" fill in the store.
+- **Reminders:** "remind me…", "don't forget…".
+- **Dates:** today, tonight, tomorrow, Friday, next Friday, next week, this weekend, in 3 days, Dec 3, the 15th, end of the month.
+- **Times:** at 3, at 3:30pm, noon, morning (9am), afternoon (2pm), evening or tonight (6pm).
+- **Urgent:** say "urgent", "asap", or "important" to flag it.
+- **Several things at once:** use separate sentences, pause, or say "also". A project carries over to the next items until you name a different one.
+- **Commands:** "new project called Garden", "undo".
+
+There's also a **Listen** button in the mic panel. If iOS ever allows speech recognition inside home-screen apps, it lets you talk with one tap. If it doesn't work, Jarvis hides it and you keep using the keyboard mic.
+
+## Using it
+
+- **Swipe right** on an item to mark it done. **Swipe left** to delete. Both have Undo.
+- **Tap** an item to edit it, add a price, store, link, or notes.
+- On purchases, tap the **Needed / Ordered / Arrived** pill to move it along.
+- **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it.
+- In a project, **Reorder** lets you move items up and down.
+
+## Reminders
+
+iPhones pause web apps in the background, so Jarvis can't send notifications on its own. For anything with a date:
+
+- Open the item and tap **Apple Calendar** (or **Google**) to add it to your calendar. The calendar handles the alarm: 15 minutes before for a timed item, 9am on the day for an all-day item.
+- Today always shows overdue and due-today items first.
+- In Settings you can turn on the **icon badge**, which shows how many items are due. It updates whenever you open the app.
+
+## Back up your data
+
+Everything lives only on your phone. Go to **Settings → Export** now and then and save the file to the Files app or iCloud Drive. If you haven't backed up in 7 days and have made changes, Jarvis shows a reminder on Today. **Import** restores a backup and replaces what's on the phone.
+
+## Updating the app
+
+When you change the code and upload it again:
+
+1. Change the version number in **both** `sw.js` (`const VERSION = ...`) and `index.html` (`const VERSION = ...`). For example, `1.0.0` becomes `1.0.1`.
+2. Upload the changed files to GitHub.
+3. Open Jarvis. Within a few minutes it shows **"Update available. Tap to refresh."** Tap it. GitHub Pages can take up to about 10 minutes to serve new files.
+
+If you skip the version bump, phones will keep running the old copy.
