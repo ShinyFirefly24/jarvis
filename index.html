@@ -108,6 +108,15 @@ main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .st-ordered{background:var(--accent-soft);color:var(--accent)}
 .st-arrived{background:var(--ok-soft);color:var(--ok)}
 .price{font-family:'DM Mono',ui-monospace,monospace;font-size:13px}
+.buy-acts{display:flex;gap:8px;margin-top:9px}
+.buy-acts .pill{display:inline-flex;align-items:center;gap:4px;padding:6px 13px}
+.buy-acts svg.i{width:13px;height:13px;stroke-width:2.6}
+.pill-off{background:var(--surface2);color:var(--text2)}
+.mini-seg{display:flex;background:var(--surface2);border-radius:9px;padding:2px}
+.mini-seg button{font-size:12px;padding:5px 10px;border-radius:7px;color:var(--text2)}
+.mini-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.del-btn{color:var(--danger);margin-right:-8px}
+.del-btn:active{background:var(--danger-soft)}
 .reorder{display:flex;gap:2px}
 .reorder button{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--text2)}
 .reorder button:active{background:var(--surface2)}
@@ -419,6 +428,7 @@ const Parser = (() => {
     t=t.replace(/^\s*to\s+/i,'');
     if(isPurchase){t=t.replace(/^\s*(?:buy|order|purchase|pick\s*up|grab|get|restock|reorder)\b\s*/i,'');t=t.replace(/^\s*(?:a|an|some|another)\s+/i,'')}
     t=t.replace(/\s+([,.;:!?])/g,'$1').replace(/([,;:])(?:\s*[,;:])+/g,'$1');
+    t=t.replace(/[,;:]+\s*([.!?])/g,'$1').replace(/([.!?])\s*(?:and\s+)?(?:also|then|plus)\b[\s,]*/gi,'$1 ').replace(/([.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
     do{prev=t;t=t.replace(/[\s,.;:!?\-–]+$/,'').replace(/\s+(?:for|by|on|at|in|to|and|the|from|about|around|due|before|of|it'?s|is|with|like|maybe|approximately|roughly)$/i,'')}while(t!==prev);
     t=t.replace(/^[\s,.;:!?\-–]+/,'').replace(/\s{2,}/g,' ').trim();
     return cap(t);
@@ -444,15 +454,8 @@ const Parser = (() => {
     if(/^\s*(?:undo|undo\s+that|undo\s+last(?:\s+one)?)\s*[.!]?\s*$/i.test(text)){result.commands.push({cmd:'undo'});return result}
     const work=projects.slice();
     let last=null;
-    const segs=[];
-    splitText(text).forEach(part=>{
-      const chunks=part.split(/,\s*/);let cur=chunks[0];
-      for(let i=1;i<chunks.length;i++){
-        if(startsWithProject(chunks[i],work)&&cur.replace(/[^a-z]/gi,'').length>0&&findProject(cur,work)){segs.push(cur);cur=chunks[i]}
-        else cur+=', '+chunks[i];
-      }
-      segs.push(cur);
-    });
+    // One capture = one item. Line breaks are treated as spaces.
+    const segs=[text.replace(/\s*\n+\s*/g,' ')];
     for(let seg of segs){
       let s=wordsToNumbers(seg);
       const np=s.match(/^[\s,]*(?:(?:um|uh|okay|ok|so|and|also|oh|hey\s+jarvis|jarvis)[\s,]+)*(?:please\s+)?(?:(?:create|make|add|start)\s+)?(?:a\s+)?new\s+project\s*(?:called|named|for)?\s*[:,]?\s*(.+)$/i);
@@ -472,6 +475,7 @@ const Parser = (() => {
       if(mm){it.price=parseFloat(mm[1].replace(/,/g,''));s=s.slice(0,mm.index)+' '+s.slice(mm.index+mm[0].length)}
       const isPurchase=PURCHASE_RE.test(s)||it.price!=null;
       if(isPurchase&&it.type!=='reminder')it.type='purchase';
+      if(it.type==='task'&&opts.defaultType==='purchase')it.type='purchase';
       const sm=s.match(STORE_RE);
       if(sm){it.store=STORES[sm[1].toLowerCase().replace(/\s+/g,' ')]||sm[1];s=s.slice(0,sm.index)+' '+s.slice(sm.index+sm[0].length)}
       else if(it.type==='purchase'){
@@ -497,7 +501,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.0.4';
+const VERSION='1.1.1';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -542,7 +546,8 @@ function load(){
   return defaults();
 }
 let S=load();
-let ui={tab:'today',projectId:null,projTab:'tasks',buyFilter:'open',reorder:false,showArchived:false,installHidden:false};
+(function fixOrphans(){const ids=new Set(S.projects.map(p=>p.id));let n=0;S.items.forEach(i=>{if(i.projectId&&!ids.has(i.projectId)){i.projectId=null;n++}if(i.type==='purchase'&&!i.status)i.status='needed'});if(n)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})();
+let ui={tab:'today',projectId:null,projTab:'tasks',buyTab:'open',buyView:'project',reorder:false,showArchived:false,installHidden:false};
 let lastBatch=null,updateReady=false,swReg=null;
 function save(dirty=true){
   if(dirty)S.settings.dirty=true;
@@ -563,6 +568,7 @@ const proj=id=>S.projects.find(p=>p.id===id);
 const isFinished=it=>it.type==='purchase'?it.status==='arrived':!!it.done;
 const activeProjects=()=>S.projects.filter(p=>!p.archived);
 
+function fmtStamp(ms){const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}
 function fmtTime(t){if(!t)return '';let [h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+(m?':'+pad(m):'')+ap}
 function fmtDate(s){
   const diff=daysBetween(todayStr(),s);const d=parseYmd(s);
@@ -592,15 +598,18 @@ function rowHTML(it,o={}){
   const tIcon=it.type==='purchase'?I.bag:it.type==='reminder'?I.bell:'';
   const meta=[];
   if(!o.hideProject)meta.push(p?`<span class="tag"><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span>`:`<span class="tag muted">Unsorted</span>`);
-  const d=dueHTML(it);if(d)meta.push(d);
+  if(o.arrivedRow&&it.doneAt)meta.push(`<span style="color:var(--ok)">Arrived ${fmtStamp(it.doneAt)}</span>`);
+  else if(o.buyRow&&it.status==='ordered')meta.push(`<span style="color:var(--accent)">Ordered${it.orderedAt?' '+fmtStamp(it.orderedAt):''}</span>`);
+  const d=o.arrivedRow?'':dueHTML(it);if(d)meta.push(d);
   if(it.price!=null&&it.price!=='')meta.push(`<span class="price">${money(it.price)}</span>`);
   if(it.store)meta.push(`<span>${esc(it.store)}</span>`);
   const assign=o.assign?`<div class="assign">${activeProjects().map(q=>`<button class="chip" data-act="assign" data-pid="${q.id}"><i class="dot" style="background:${q.color}"></i>${esc(q.name)}</button>`).join('')||'<span class="small">Create a project first, then file items here.</span>'}</div>`:'';
   return `<div class="swipe" data-id="${it.id}"><div class="swipe-bg"><span class="bg-done">${I.check}${fin?'Undo':'Done'}</span><span class="bg-del">Delete${I.trash}</span></div>
-  <div class="row ${fin?'is-done':''}">
-    <button class="check" data-act="toggle" aria-label="${fin?'Mark not done':'Mark done'}">${I.check}</button>
-    <div class="row-main" data-act="edit"><div class="row-title">${it.flag?`<span class="flag">${I.flag}</span>`:''}${tIcon}<span class="txt">${esc(it.title)}</span></div>${meta.length?`<div class="row-meta">${meta.join('')}</div>`:''}${assign}</div>
-    ${it.type==='purchase'&&!o.reorder?`<button class="pill st-${it.status}" data-act="cycle">${STATUS[it.status]}</button>`:''}
+  <div class="row ${fin&&!o.arrivedRow?'is-done':''}">
+    ${o.buyRow||o.arrivedRow?'':`<button class="check" data-act="toggle" aria-label="${fin?'Mark not done':'Mark done'}">${I.check}</button>`}
+    <div class="row-main" data-act="edit"><div class="row-title">${it.flag?`<span class="flag">${I.flag}</span>`:''}${tIcon}<span class="txt">${esc(it.title)}</span></div>${meta.length?`<div class="row-meta">${meta.join('')}</div>`:''}${assign}${o.buyRow?`<div class="buy-acts"><button class="pill ${it.status==='ordered'?'st-ordered':'pill-off'}" data-act="mark-ordered">${it.status==='ordered'?I.check:''}Ordered</button><button class="pill pill-off" data-act="mark-arrived">Arrived</button></div>`:''}</div>
+    ${it.type==='purchase'&&!o.reorder&&!o.del&&!o.buyRow&&!o.arrivedRow?`<button class="pill st-${it.status}" data-act="cycle">${STATUS[it.status]}</button>`:''}
+    ${o.del||o.arrivedRow?`<button class="icon-btn del-btn" data-act="del" aria-label="Delete">${I.trash}</button>`:''}
     ${o.reorder?`<div class="reorder"><button data-act="up" aria-label="Move up">${I.up}</button><button data-act="down" aria-label="Move down">${I.down}</button></div>`:''}
   </div></div>`;
 }
@@ -655,33 +664,39 @@ function viewProject(){
   else if(ui.projTab==='buy')list=items.filter(i=>i.type==='purchase'&&!isFinished(i)).sort(byOrder);
   else list=items.filter(isFinished).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   let html=`<div class="phead"><button class="icon-btn" data-act="back" aria-label="Back">${I.back}</button><h1><i class="dot" style="background:${p.color};width:12px;height:12px;box-shadow:0 0 10px ${p.color}"></i><span>${esc(p.name)}</span></h1><button class="icon-btn" data-act="edit-project" aria-label="Edit project">${I.edit}</button></div>
-    <div class="pstats"><span><b style="color:var(--text)">${st.pct}%</b> done</span><span class="price">${money(st.openSpend)} open</span><span class="price">${money(st.spent)} spent</span></div>
+    <div class="pstats"><span><b style="color:var(--text)">${st.pct}%</b> done</span><span class="price">${money(st.openSpend)} open</span></div>
     <div class="bar" style="margin:0 2px"><i style="width:${st.pct}%"></i></div>
     <div class="seg"><button class="${ui.projTab==='tasks'?'on':''}" data-act="proj-tab" data-v="tasks">Tasks</button><button class="${ui.projTab==='buy'?'on':''}" data-act="proj-tab" data-v="buy">Purchases</button><button class="${ui.projTab==='done'?'on':''}" data-act="proj-tab" data-v="done">Done</button></div>`;
-  html+=quickAdd(`Add to ${esc(p.name)}…`);
+  html+=quickAdd(ui.projTab==='buy'?`Add something to buy for ${esc(p.name)}…`:`Add to ${esc(p.name)}…`);
   if(list.length&&ui.projTab!=='done')html+=`<div class="toolbar"><button class="txt-btn" data-act="reorder">${ui.reorder?'Finish reordering':'Reorder'}</button></div>`;
-  html+=list.length?`<div class="list">${list.map(i=>rowHTML(i,{hideProject:true,reorder:ui.reorder&&ui.projTab!=='done'})).join('')}</div>`
+  html+=list.length?`<div class="list">${list.map(i=>rowHTML(i,{hideProject:true,reorder:ui.reorder&&ui.projTab!=='done',del:ui.projTab==='done'})).join('')}</div>`
     :`<div class="empty">${ui.projTab==='done'?'Finished items will show up here.':ui.projTab==='buy'?'Nothing to buy for this project.':'No open tasks. Nice.'}</div>`;
   return html;
 }
 
 function viewBuy(){
   const all=S.items.filter(i=>i.type==='purchase');
-  const f=ui.buyFilter;
-  const shown=all.filter(i=>f==='open'?i.status!=='arrived':i.status===f);
-  const openT=all.filter(i=>i.status!=='arrived').reduce((a,i)=>a+(+i.price||0),0);
-  const spentT=all.filter(i=>i.status==='arrived').reduce((a,i)=>a+(+i.price||0),0);
-  let html=`<div class="hero"><div class="date mono">${all.filter(i=>i.status!=='arrived').length} open</div><h1>To Buy</h1></div>
-   <div class="card stat-row"><div><div class="small">Still to buy</div><div class="big price">${money(openT)}</div></div><div style="text-align:right"><div class="small">Spent</div><div class="big price" style="color:var(--text2)">${money(spentT)}</div></div></div>
-   <div class="seg">${[['open','Open'],['needed','Needed'],['ordered','Ordered'],['arrived','Arrived']].map(([v,l])=>`<button class="${f===v?'on':''}" data-act="buy-filter" data-v="${v}">${l}</button>`).join('')}</div>`;
-  if(!shown.length)return html+`<div class="empty">${all.length?'Nothing here.':'No purchases yet. Say something like "Garden, buy potting soil, $20".'}</div>`;
-  const groups=[...activeProjects(),...S.projects.filter(p=>p.archived),{id:null,name:'Unsorted',color:'var(--text3)'}];
-  groups.forEach(g=>{
-    const items=shown.filter(i=>(i.projectId||null)===g.id).sort((a,b)=>a.order-b.order);
-    if(!items.length)return;
-    const sub=items.reduce((a,i)=>a+(+i.price||0),0);
-    html+=section(`<span class="tag"><i class="dot" style="background:${g.color}"></i>${esc(g.name)}</span>`,items,{hideProject:true,right:sub?`<span class="price">${money(sub)}</span>`:''});
-  });
+  const arrivedTab=ui.buyTab==='arrived';
+  const open=all.filter(i=>i.status!=='arrived'),arrived=all.filter(i=>i.status==='arrived');
+  const shown=arrivedTab?arrived:open;
+  let html=`<div class="hero"><div class="date mono">${open.length} to buy · ${arrived.length} arrived</div><h1>To Buy</h1></div>`;
+  if(!arrivedTab)html+=quickAdd('Add something to buy…');
+  html+=`<div class="seg" style="margin-top:0">${[['open',`To buy (${open.length})`],['arrived',`Arrived (${arrived.length})`]].map(([v,l])=>`<button class="${(ui.buyTab||'open')===v?'on':''}" data-act="buy-tab" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="toolbar" style="justify-content:space-between;align-items:center;margin:-4px 2px 10px"><span class="small">${ui.buyView==='added'?(arrivedTab?'Most recently arrived first':'In the order you added them'):'Grouped by project'}</span>
+    <div class="mini-seg"><button class="${ui.buyView!=='added'?'on':''}" data-act="buy-view" data-v="project">By project</button><button class="${ui.buyView==='added'?'on':''}" data-act="buy-view" data-v="added">${arrivedTab?'Recent':'Order added'}</button></div></div>`;
+  if(!shown.length)return html+`<div class="empty">${arrivedTab?'Items you mark as arrived show up here.':all.length?'Everything has arrived.':'No purchases yet. Add one above or tap the mic.'}</div>`;
+  const o={buyRow:!arrivedTab,arrivedRow:arrivedTab};
+  const sortFn=arrivedTab?(a,b)=>(b.doneAt||0)-(a.doneAt||0):(a,b)=>(a.created||a.order)-(b.created||b.order);
+  if(ui.buyView==='added'){
+    html+=`<div class="list">${shown.slice().sort(sortFn).map(i=>rowHTML(i,o)).join('')}</div>`;
+  }else{
+    const groups=[{id:null,name:'Unsorted',color:'var(--warn)'},...activeProjects(),...S.projects.filter(p=>p.archived)];
+    groups.forEach(g=>{
+      const items=shown.filter(i=>(i.projectId||null)===g.id).sort(sortFn);
+      if(!items.length)return;
+      html+=section(`<span class="tag"><i class="dot" style="background:${g.color}"></i>${esc(g.name)}</span>`,items,{...o,hideProject:true});
+    });
+  }
   return html;
 }
 
@@ -738,7 +753,7 @@ function deleteItem(id){
 }
 function cycleStatus(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;
-  it.status=NEXT_STATUS[it.status||'needed'];it.doneAt=it.status==='arrived'?Date.now():null;save();render();
+  it.status=NEXT_STATUS[it.status||'needed'];it.orderedAt=it.status==='ordered'?Date.now():it.status==='needed'?null:it.orderedAt;it.doneAt=it.status==='arrived'?Date.now():null;save();render();
 }
 function moveItem(id,dir){
   const it=S.items.find(i=>i.id===id);if(!it)return;
@@ -774,7 +789,7 @@ function openCapture(prefill){
   const ctx=ui.tab==='projects'&&ui.projectId?proj(ui.projectId):null;
   openSheet(`<div class="cap">${sheetHead('Tell Jarvis')}
     <label class="field"><textarea id="capText" placeholder="Tap the microphone key on your keyboard and talk…" autocapitalize="sentences">${esc(prefill||'')}</textarea></label>
-    <div class="cap-hint">${I.key}<span>Try: “Garden, buy potting soil, about $20. Website, fix the contact form by Tuesday.”${ctx?` Items with no project go to <b>${esc(ctx.name)}</b>.`:''}</span></div>
+    <div class="cap-hint">${I.key}<span>Try: “Garden, buy potting soil, about $20, by Friday.” Each capture adds one item.${ctx?` Items with no project go to <b>${esc(ctx.name)}</b>.`:''}${(ui.tab==='buy'||(ctx&&ui.projTab==='buy'))?' It will be added as a purchase. No price needed.':''}</span></div>
     <div class="btn-row">${srWorks!==false?`<button class="btn" data-act="listen" id="listenBtn">${I.mic}Listen</button>`:''}<button class="btn primary" data-act="sort">${I.spark}Sort it</button></div></div>`,stopListening);
   const ta=$('#capText');ta.focus();
 }
@@ -795,7 +810,8 @@ function startListening(){
 let RV=null;
 function runParse(text){
   const ctx=ui.tab==='projects'&&ui.projectId?ui.projectId:null;
-  const res=Parser.parse(text,S.projects.filter(p=>!p.archived),{defaultProjectId:ctx});
+  const buyCtx=ui.tab==='buy'||(ui.tab==='projects'&&ui.projectId&&ui.projTab==='buy');
+  const res=Parser.parse(text,S.projects.filter(p=>!p.archived),{defaultProjectId:ctx,defaultType:buyCtx?'purchase':null});
   if(res.commands.some(c=>c.cmd==='undo')&&!res.items.length){undoBatch();return}
   if(!res.items.length&&!res.commands.length){toast("Jarvis didn't find anything to add.");return}
   RV={items:res.items.map(i=>({...i,status:i.status||'needed'})),commands:res.commands.filter(c=>c.cmd==='newProject'),text};
@@ -822,7 +838,7 @@ function renderReview(){
       </div></div>`}).join('');
   const n=RV.items.length+RV.commands.length;
   openSheet(`${sheetHead('Check and save')}<div class="heard">“${esc(RV.text.length>220?RV.text.slice(0,220)+'…':RV.text)}”</div>${cmds}${items}
-    <div class="btn-row"><button class="btn" data-act="rv-back">Edit text</button><button class="btn primary" data-act="rv-save" ${n?'':'disabled'}>Save${n?` ${n}`:''}</button></div>`);
+    <div class="btn-row"><button class="btn" data-act="rv-back">Edit text</button><button class="btn primary" data-act="rv-save" ${n?'':'disabled'}>Save</button></div>`);
 }
 function saveReview(){
   const newIds={},projIds=[],itemIds=[];
@@ -837,12 +853,13 @@ function saveReview(){
   });
   lastBatch={itemIds,projIds};
   const n=itemIds.length+projIds.length;RV=null;save();closeSheet();render();
-  toast(`Saved ${n} item${n===1?'':'s'}`,'Undo',undoBatch);
+  toast(itemIds.length?'Saved':'Project created','Undo',undoBatch);
 }
 function undoBatch(){
   if(!lastBatch){toast('Nothing to undo.');return}
   S.items=S.items.filter(i=>!lastBatch.itemIds.includes(i.id));
   S.projects=S.projects.filter(p=>!lastBatch.projIds.includes(p.id));
+  S.items.forEach(i=>{if(i.projectId&&lastBatch.projIds.includes(i.projectId))i.projectId=null});
   lastBatch=null;save();render();toast('Undone');
 }
 
@@ -872,7 +889,7 @@ function saveEdit(form){
   it.title=(f.get('title')||'').trim()||'Untitled';it.type=f.get('type');it.projectId=f.get('projectId')||null;
   it.due=f.get('due')||null;it.time=it.due?(f.get('time')||null):null;it.notes=f.get('notes')||'';
   it.flag=form.querySelector('[data-name=flag]').classList.contains('on');
-  if(it.type==='purchase'){const pr=parseFloat(String(f.get('price')).replace(/[$,]/g,''));it.price=isNaN(pr)?null:pr;it.status=f.get('status')||'needed';it.store=(f.get('store')||'').trim();it.link=(f.get('link')||'').trim();it.doneAt=it.status==='arrived'?(it.doneAt||Date.now()):null}
+  if(it.type==='purchase'){const pr=parseFloat(String(f.get('price')).replace(/[$,]/g,''));it.price=isNaN(pr)?null:pr;const ns=f.get('status')||'needed';if(ns==='ordered'&&it.status!=='ordered')it.orderedAt=Date.now();if(ns==='needed')it.orderedAt=null;it.status=ns;it.store=(f.get('store')||'').trim();it.link=(f.get('link')||'').trim();it.doneAt=it.status==='arrived'?(it.doneAt||Date.now()):null}
   else if(!it.status)it.status='needed';
   save();closeSheet();render();toast('Saved');
 }
@@ -992,7 +1009,7 @@ function buildDoc({kind,scope,done}){
     }else(P.length?P.map(pRow):T.map(tRow)).forEach(b=>blocks.push(b));
     blocks.push(spacer(20));rows+=P.length+T.length;
   }
-  const st=kind==='purchases'?[['Still to buy',money(openBuy)],['Items',buyN],['Ordered',ordered,DC.accent],...(done?[['Spent',money(spent),DC.ok]]:[])]
+  const st=kind==='purchases'?[['Still to buy',money(openBuy)],['Items',buyN],['Ordered',ordered,DC.accent]]
     :kind==='todos'?[['Open',openT],['Overdue',overdue,overdue?DC.danger:null],['Due this week',week]]
     :[['Open to-dos',openT],['Overdue',overdue,overdue?DC.danger:null],['Still to buy',money(openBuy)]];
   blocks.unshift(summaryBlock(st));
@@ -1134,7 +1151,7 @@ function openSettings(){
       <p><b>Purchases:</b> buy, order, pick up, "need a…", or a price ("$70", "seventy bucks").</p>
       <p><b>Reminders:</b> "remind me", "don't forget".</p>
       <p><b>Dates:</b> today, tomorrow, Friday, next week, in 3 days, Dec 3, end of the month. <b>Times:</b> at 3pm, morning, tonight.</p>
-      <p><b>Several things at once:</b> pause between them, or say "also". A project carries over until you name another.</p>
+      <p><b>One at a time:</b> each capture adds a single item. Add the next one after you save.</p>
       <p><b>Commands:</b> "new project called Garden", "undo".</p></div>
     <div class="divider"></div>
     <div class="stat-row"><span class="small mono">Jarvis v${VERSION}</span><button class="txt-btn" data-act="check-update">Check for updates</button></div>
@@ -1184,6 +1201,7 @@ document.addEventListener('click',e=>{
     case 'toggle':toggleItem(id);break;
     case 'edit':if(e.target.closest('.assign'))break;openEdit(id);break;
     case 'cycle':cycleStatus(id);break;
+    case 'del':deleteItem(id);break;
     case 'up':moveItem(id,-1);break;
     case 'down':moveItem(id,1);break;
     case 'assign':{const it=S.items.find(i=>i.id===id);if(it){it.projectId=el.dataset.pid;save();render();toast(`Filed under ${proj(el.dataset.pid).name}`,'Undo',()=>{it.projectId=null;save();render()})}break}
@@ -1191,7 +1209,13 @@ document.addEventListener('click',e=>{
     case 'back':ui.projectId=null;ui.reorder=false;render();break;
     case 'proj-tab':ui.projTab=el.dataset.v;ui.reorder=false;render();break;
     case 'reorder':ui.reorder=!ui.reorder;render();break;
-    case 'buy-filter':ui.buyFilter=el.dataset.v;render();break;
+    case 'buy-tab':ui.buyTab=el.dataset.v;render();break;
+    case 'buy-view':ui.buyView=el.dataset.v;render();break;
+    case 'mark-ordered':{const it=S.items.find(i=>i.id===id);if(!it)break;
+      if(it.status==='ordered'){it.status='needed';it.orderedAt=null}else{it.status='ordered';it.orderedAt=Date.now()}save();render();break}
+    case 'mark-arrived':{const it=S.items.find(i=>i.id===id);if(!it)break;const before={status:it.status,doneAt:it.doneAt};
+      it.status='arrived';it.doneAt=Date.now();save();render();
+      toast('Moved to Arrived','Undo',()=>{Object.assign(it,before);save();render()});break}
     case 'toggle-archived':ui.showArchived=!ui.showArchived;render();break;
     case 'new-project':openProjectForm();break;
     case 'edit-project':openProjectForm(ui.projectId);break;
