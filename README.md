@@ -55,7 +55,7 @@ There's also a **Listen** button in the mic panel. If iOS ever allows speech rec
   - Tap **Ordered** when you've ordered something. It shows the date you marked it. Tap again to undo.
   - Tap **Arrived** and it moves to the **Arrived** tab, where each item has a trash button to delete it (with Undo).
 - Elsewhere (Today, a project's Purchases tab), tap the status pill on a purchase to move it along.
-- **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it.
+- **Unsorted** collects anything Jarvis couldn't match to a project. Tap a project chip to file it. Finished Unsorted items tuck under **Show finished**, where you can delete them or tap the circle to bring one back.
 - **Press and hold** any item on Home, in a project, on To Buy, or in Unsorted, or any project on the Projects tab, then **drag** to move it. Let go to drop it in place.
 - In a project's **Done** tab, each finished item has a **trash button** to delete it in one tap (with Undo).
 
@@ -83,7 +83,7 @@ Phones don't let web apps send alerts on their own, so Jarvis puts timed items i
 - *Android, Google Calendar:* Google Calendar opens with the event. Tap **Save**.
 - *Android, phone calendar:* the file downloads. Tap it in the download notification and choose your calendar app.
 
-For an item you already saved: open it and tap **Add reminder**. There's also a link to use the other calendar instead.
+For an item you already saved: open it and tap **Add reminder**. On **Home**, tap the **bell** on any to-do, pick a date and time, leave **Add to calendar** on, and tap **Done**. There's also a link to use the other calendar instead.
 
 ## Back up your data
 

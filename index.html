@@ -126,6 +126,9 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .mini-seg{display:flex;flex:none;background:var(--surface2);border-radius:9px;padding:2px}
 .mini-seg button{font-size:12px;padding:5px 10px;white-space:nowrap;border-radius:7px;color:var(--text2)}
 .mini-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.bell-btn{color:var(--text3);margin-right:-8px}
+.bell-btn.set{color:var(--accent)}
+.bell-btn:active{background:var(--accent-soft)}
 .del-btn{color:var(--danger);margin-right:-8px}
 .del-btn:active{background:var(--danger-soft)}
 .reorder{display:flex;gap:2px}
@@ -203,6 +206,7 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .field{display:block;margin:0 0 14px}
 .field>span{display:block;font-size:13px;color:var(--text2);margin:0 0 6px}
 .input,.field select,.field textarea{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.input.when-in{-webkit-appearance:auto;appearance:auto;color-scheme:inherit}
 .input:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{height:48px;border-radius:14px;padding:0 14px;white-space:nowrap;min-width:0;font-weight:600;font-size:16px;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -535,7 +539,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.6.0';
+const VERSION='1.6.2';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -655,6 +659,7 @@ function rowHTML(it,o={}){
     ${o.buyRow||o.arrivedRow?'':`<button class="check" data-act="toggle" aria-label="${fin?'Mark not done':'Mark done'}">${I.check}</button>`}
     <div class="row-main"${o.noEdit?'':' data-act="edit"'}><div class="row-title">${it.flag?`<span class="flag">${I.flag}</span>`:''}${tIcon}<span class="txt">${esc(it.title)}</span></div>${meta.length?`<div class="row-meta">${meta.join('')}</div>`:''}${assign}${o.buyRow?`<div class="buy-acts"><button class="pill ${it.status==='ordered'?'st-ordered':'pill-off'}" data-act="mark-ordered">${it.status==='ordered'?I.check:''}Ordered</button><button class="pill pill-off" data-act="mark-arrived">Arrived</button></div>`:''}</div>
     ${it.type==='purchase'&&!o.reorder&&!o.del&&!o.buyRow&&!o.arrivedRow?`<button class="pill st-${it.status}" data-act="cycle">${STATUS[it.status]}</button>`:''}
+    ${o.bell?`<button class="icon-btn bell-btn ${it.due?'set':''}" data-act="home-when" aria-label="Set a reminder">${I.bell}</button>`:''}
     ${o.del||o.arrivedRow?`<button class="icon-btn del-btn" data-act="del" aria-label="Delete">${I.trash}</button>`:''}
     ${o.reorder?`<div class="reorder"><button data-act="up" aria-label="Move up">${I.up}</button><button data-act="down" aria-label="Move down">${I.down}</button></div>`:''}
   </div></div>`;
@@ -671,7 +676,7 @@ function viewToday(){
   const projDue=S.items.filter(i=>i.projectId&&i.projectId!==HOME_ID&&!isFinished(i)&&i.due&&i.due<=t).sort(byDue);
   const unsorted=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
   let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>${greeting()}</h1></div>`;
-  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list" data-sort>${open.map(i=>rowHTML(i,{hideProject:true,noEdit:true})).join('')}</div></section>`
+  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list" data-sort>${open.map(i=>rowHTML(i,{hideProject:true,noEdit:true,bell:true})).join('')}</div></section>`
     :`<div class="empty"><h3>All systems clear</h3>Nothing on your list.</div>`;
   if(done.length)html+=`<button class="txt-btn" data-act="toggle-home-done" style="margin:-8px 2px 10px">${ui.homeDone?'Hide':'Show'} finished (${done.length})</button>${ui.homeDone?`<div class="list" style="margin-bottom:22px">${done.map(i=>rowHTML(i,{hideProject:true,del:true,noEdit:true})).join('')}</div>`:''}`;
   if(projDue.length)html+=section('Due in projects',projDue,{cls:projDue.some(i=>i.due<t)?'danger':''});
@@ -760,7 +765,10 @@ function viewBuy(){
 function viewUnsorted(){
   const items=S.items.filter(i=>!i.projectId&&!isFinished(i)).sort((a,b)=>a.order-b.order);
   let html=`<div class="hero"><div class="date mono">${items.length} waiting</div><h1>Unsorted</h1><div class="sub">Tap a project to file each item.</div></div>`;
-  return html+(items.length?`<div class="list" data-sort>${items.map(i=>rowHTML(i,{hideProject:true,assign:true})).join('')}</div>`:`<div class="empty"><h3>Nothing to sort</h3>Anything Jarvis can't match to a project lands here.</div>`);
+  html+=items.length?`<div class="list" data-sort>${items.map(i=>rowHTML(i,{hideProject:true,assign:true})).join('')}</div>`:`<div class="empty"><h3>Nothing to sort</h3>Anything Jarvis can't match to a project lands here.</div>`;
+  const done=S.items.filter(i=>!i.projectId&&isFinished(i)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  if(done.length)html+=`<button class="txt-btn" data-act="toggle-unsorted-done" style="margin:${items.length?'12px':'-8px'} 2px 10px">${ui.unsortedDone?'Hide':'Show'} finished (${done.length})</button>${ui.unsortedDone?`<div class="list" style="margin-bottom:22px">${done.map(i=>rowHTML(i,{hideProject:true,del:true,noEdit:true})).join('')}</div>`:''}`;
+  return html;
 }
 
 function renderTabbar(){
@@ -893,8 +901,7 @@ function renderReview(){
       <div class="chips">
         <label class="chip ${pn?'':'warn'}">${pn?`<i class="dot" style="background:${colorOf(it.projectId)}"></i>${esc(pn)}`:(it.ambiguous?'Which project?':'Unsorted')}<select data-f="projectId">${projectOptions(it.projectId,temp)}</select></label>
         <label class="chip">${it.type==='purchase'?I.bag:it.type==='reminder'?I.bell:I.check}${TYPES[it.type]}<select data-f="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===it.type?'selected':''}>${v}</option>`).join('')}</select></label>
-        <label class="chip ${it.due?'accent':''}">${I.today}${it.due?fmtDate(it.due):'No date'}<input type="date" data-f="due" value="${it.due||''}"></label>
-        ${it.due?`<label class="chip ${it.time?'accent':''}">${it.time?fmtTime(it.time):'Any time'}<input type="time" data-f="time" value="${it.time||''}"></label>`:''}
+        <button class="chip ${it.due?'accent':''}" data-act="rv-when">${I.today}${it.due?fmtDate(it.due)+(it.time?' · '+fmtTime(it.time):''):'Add date'}</button>
         ${it.type==='purchase'?`<label class="chip"><span class="price">$</span><input class="chip-input price" inputmode="decimal" data-f="price" value="${it.price??''}" placeholder="Price"></label>`:''}
         ${it.type==='purchase'?`<label class="chip st-${it.status||'needed'}" style="border-color:transparent">${STATUS[it.status||'needed']}<select data-f="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===(it.status||'needed')?'selected':''}>${v}</option>`).join('')}</select></label>`:''}
         ${it.store?`<span class="chip">${esc(it.store)}</span>`:''}
@@ -977,7 +984,7 @@ function icsDate(it,offsetMin=0){
   return dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'T'+pad(dt.getHours())+pad(dt.getMinutes())+'00';
 }
 function icsText(it){
-  const p=proj(it.projectId);const title=(p?p.name+': ':'')+it.title;
+  const p=proj(it.projectId);const title=(p&&!p.virtual?p.name+': ':'')+it.title;
   const escI=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
   const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jarvis//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+it.id+'@jarvis','DTSTAMP:'+stamp];
@@ -998,9 +1005,22 @@ async function addToAppleCal(it){
   const text=icsText(it);
   downloadFile(name,text,'text/calendar');
 }
+let WHEN=null;
+function nextDow(d){const t=new Date();const diff=((d-t.getDay())+7)%7||7;t.setDate(t.getDate()+diff);return ymd(t)}
+function openWhen(o){
+  WHEN=o;const t=todayStr();
+  const quick=[['Today',t],['Tomorrow',addDaysStr(t,1)],['Saturday',new Date().getDay()===6?t:nextDow(6)],['Next week',nextDow(1)]];
+  openSheet(`<div class="sheet-head"><h3>${o.heading||'When'}</h3><button class="icon-btn" data-act="when-cancel" aria-label="Close">${I.x}</button></div>
+    ${o.title?`<div class="small" style="margin:-6px 0 12px">${esc(o.title)}</div>`:''}
+    <div class="chips" style="margin:0 0 14px;padding:0">${quick.map(([l,d])=>`<button type="button" class="chip" data-act="when-quick" data-d="${d}">${l}</button>`).join('')}</div>
+    <div class="two"><label class="field"><span>Date</span><input class="input when-in" type="date" id="whenDate" value="${o.due||''}"></label>
+    <label class="field"><span>Time (optional)</span><input class="input when-in" type="time" id="whenTime" value="${o.time||''}"></label></div>
+    ${o.showRemind?`<div class="toggle-row"><span>Add to ${remCal()==='google'?'Google Calendar':'calendar'}</span><button type="button" class="switch ${o.remind!==false?'on':''}" data-act="switch" id="whenRemind" aria-label="Add to calendar"></button></div>`:''}
+    <div class="btn-row"><button type="button" class="btn" data-act="when-clear">${(o.hasDate??!!o.due)?'Remove date':'Cancel'}</button><button type="button" class="btn primary" data-act="when-done">Done</button></div>`);
+}
 function addReminder(it){if(!it||!it.due)return;if(remCal()==='google')addToGoogleCal(it);else addToAppleCal(it)}
 function addToGoogleCal(it){
-  const p=proj(it.projectId);const title=(p?p.name+': ':'')+it.title;
+  const p=proj(it.projectId);const title=(p&&!p.virtual?p.name+': ':'')+it.title;
   const dates=it.time?icsDate(it)+'/'+icsDate(it,30):it.due.replace(/-/g,'')+'/'+addDaysStr(it.due,1).replace(/-/g,'');
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
   const url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+dates+(tz?'&ctz='+encodeURIComponent(tz):'')+(it.notes?'&details='+encodeURIComponent(it.notes):'');
@@ -1291,7 +1311,7 @@ document.addEventListener('click',e=>{
     case 'tab':ui.tab=el.dataset.tab;if(ui.tab!=='projects'||el.closest('.tabbar'))ui.projectId=null;ui.reorder=false;render();window.scrollTo(0,0);break;
     case 'capture':openCapture();break;
     case 'settings':openSettings();break;
-    case 'close-sheet':closeSheet();break;
+    case 'close-sheet':if(WHEN){const w=WHEN;WHEN=null;w.onCancel();break}closeSheet();break;
     case 'toggle':toggleItem(id);break;
     case 'edit':if(e.target.closest('.assign'))break;openEdit(id);break;
     case 'cycle':cycleStatus(id);break;
@@ -1310,6 +1330,7 @@ document.addEventListener('click',e=>{
     case 'mark-arrived':{const it=S.items.find(i=>i.id===id);if(!it)break;const before={status:it.status,doneAt:it.doneAt};
       it.status='arrived';it.doneAt=Date.now();save();render();
       break}
+    case 'toggle-unsorted-done':ui.unsortedDone=!ui.unsortedDone;render();break;
     case 'toggle-home-done':ui.homeDone=!ui.homeDone;render();break;
     case 'toggle-archived':ui.showArchived=!ui.showArchived;render();break;
     case 'new-project':openProjectForm();break;
@@ -1332,6 +1353,15 @@ document.addEventListener('click',e=>{
     case 'sort':{const t=$('#capText').value.trim();if(!t){toast('Say or type something first.');$('#capText').focus();break}stopListening();runParse(t);break}
     case 'rv-remove':{const i=+el.closest('.rv').dataset.i;RV.items.splice(i,1);renderReview();break}
     case 'rv-cmd-remove':{const c=RV.commands.splice(+el.dataset.c,1)[0];RV.items.forEach(it=>{if(it.projectId===c.id)it.projectId=null});renderReview();break}
+    case 'rv-when':{const i=+el.closest('.rv').dataset.i;const it=RV.items[i];
+      openWhen({due:it.due,time:it.time,title:it.title,onDone:(d,tm)=>{it.due=d;it.time=d?tm:null;if(!d)it.remind=false;else if(tm&&remAuto())it.remind=true;renderReview()},onCancel:()=>renderReview()});break}
+    case 'home-when':{const it=S.items.find(i=>i.id===id);if(!it)break;
+      openWhen({heading:'Reminder',title:it.title,due:it.due||todayStr(),hasDate:!!it.due,time:it.time,showRemind:true,remind:true,
+        onDone:(d,tm,r)=>{it.due=d;it.time=d?tm:null;save();closeSheet();render();if(d&&r)addReminder(it);else toast(d?'Date set':'Date removed')},onCancel:()=>closeSheet()});break}
+    case 'when-quick':{const di=$('#whenDate');if(di)di.value=el.dataset.d;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('accent',c===el));break}
+    case 'when-done':{if(!WHEN)break;const d=$('#whenDate').value||null,tm=$('#whenTime').value||null,r=!!$('#whenRemind')?.classList.contains('on');const w=WHEN;WHEN=null;w.onDone(d,tm,r);break}
+    case 'when-clear':{if(!WHEN)break;const w=WHEN;WHEN=null;if(w.hasDate??!!w.due)w.onDone(null,null,false);else w.onCancel();break}
+    case 'when-cancel':{if(!WHEN){closeSheet();break}const w=WHEN;WHEN=null;w.onCancel();break}
     case 'rv-remind':{const i=+el.closest('.rv').dataset.i;RV.items[i].remind=!RV.items[i].remind;renderReview();break}
     case 'rv-flag':{const i=+el.closest('.rv').dataset.i;RV.items[i].flag=!RV.items[i].flag;renderReview();break}
     case 'rv-back':{const t=RV.text;RV=null;openCapture(t);break}
