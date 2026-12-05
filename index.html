@@ -94,6 +94,7 @@ main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .row.dragging{transition:none}
 .swipe.lifted{z-index:5;overflow:visible}
 .prow.lifted{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:14px}
+.list.drop-target{box-shadow:0 0 0 1.5px var(--accent)}
 .prow.lifted+.prow,.prow+.prow.lifted{border-top-color:transparent}
 .swipe.lifted .row{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:14px;transition:background .15s}
 .swipe.lifted+.swipe .row,.swipe+.swipe.lifted .row{border-top-color:transparent}
@@ -154,6 +155,17 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .bar{height:3px;border-radius:3px;background:var(--surface2);margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:3px;box-shadow:0 0 8px var(--glow)}
 .chev{color:var(--text3)}
+.cat{margin-bottom:16px}
+.cat-head{display:flex;align-items:center;gap:8px;padding:4px 2px 8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cat-head.plain{cursor:default;padding-left:6px}
+.cat-chev{color:var(--text3);display:inline-flex;transition:transform .18s}
+.cat-chev svg.i{width:16px;height:16px}
+.cat-chev.open{transform:rotate(90deg)}
+.cat-name{flex:1;font-family:'DM Mono',ui-monospace,monospace;font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-meta{font-size:12px;color:var(--text3);font-family:'DM Mono',ui-monospace,monospace}
+.cat-more{width:32px;height:32px;margin-right:-6px}
+.drop-hint{padding:16px;font-size:13px;color:var(--text3);text-align:center}
+.cat.lifted .cat-head{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:12px}
 
 /* project detail */
 .phead{display:flex;align-items:center;gap:6px;margin:0 -6px 6px}
@@ -471,6 +483,8 @@ const Parser = (() => {
     const segs=[text.replace(/\s*\n+\s*/g,' ')];
     for(let seg of segs){
       let s=wordsToNumbers(seg);
+      const nc=s.match(/^[\s,]*(?:(?:um|uh|okay|ok|so|and|also|oh|hey\s+jarvis|jarvis)[\s,]+)*(?:please\s+)?(?:(?:create|make|add|start)\s+)?(?:a\s+)?new\s+category\s*(?:called|named|for)?\s*[:,]?\s*(.+)$/i);
+      if(nc){const name=nc[1].replace(/[.,!?;:]+$/,'').trim().replace(/\b\w/g,c=>c.toUpperCase());if(name)result.commands.push({cmd:'newCategory',name});continue}
       const np=s.match(/^[\s,]*(?:(?:um|uh|okay|ok|so|and|also|oh|hey\s+jarvis|jarvis)[\s,]+)*(?:please\s+)?(?:(?:create|make|add|start)\s+)?(?:a\s+)?new\s+project\s*(?:called|named|for)?\s*[:,]?\s*(.+)$/i);
       if(np){
         const name=np[1].replace(/[.,!?;:]+$/,'').trim().replace(/\b\w/g,c=>c.toUpperCase());
@@ -514,7 +528,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.4.3';
+const VERSION='1.5.1';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -551,17 +565,19 @@ const I={
   share:P('<path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M6 11v8.5h12V11"/>'),
   photo:P('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.5-4.5-8.5 8"/>'),
   file:P('<path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>'),
+  dots:P('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
+  folderPlus:P('<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M12 10.5v5M9.5 13h5"/>'),
   key:P('<rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.5h8"/>'),
 };
 
 /* ---------- state ---------- */
-function defaults(){return {projects:[],items:[],settings:{theme:'auto',lastBackup:null,dirty:false,firstUse:Date.now()}}}
+function defaults(){return {projects:[],categories:[],items:[],settings:{theme:'auto',lastBackup:null,dirty:false,firstUse:Date.now()}}}
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.projects)&&Array.isArray(d.items)){const x=defaults();return {...x,...d,settings:{...x.settings,...(d.settings||{})}}}}catch(e){}
   return defaults();
 }
 let S=load();
-(function fixOrphans(){const ids=new Set([...S.projects.map(p=>p.id),'__home']);let n=0;S.items.forEach(i=>{if(i.projectId&&!ids.has(i.projectId)){i.projectId=null;n++}if(i.type==='purchase'&&!i.status)i.status='needed'});if(n)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})();
+(function fixOrphans(){if(!Array.isArray(S.categories))S.categories=[];const cids=new Set(S.categories.map(c=>c.id));S.projects.forEach(p=>{if(p.categoryId&&!cids.has(p.categoryId))p.categoryId=null});const ids=new Set([...S.projects.map(p=>p.id),'__home']);let n=0;S.items.forEach(i=>{if(i.projectId&&!ids.has(i.projectId)){i.projectId=null;n++}if(i.type==='purchase'&&!i.status)i.status='needed'});if(n)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})();
 let ui={tab:'today',projectId:null,projTab:'tasks',buyTab:'open',buyView:'project',reorder:false,showArchived:false,installHidden:false};
 let lastBatch=null,updateReady=false,swReg=null;
 function save(dirty=true){
@@ -584,6 +600,7 @@ const HOME={id:HOME_ID,name:'Home',color:'#7fd4ff',nicknames:[],virtual:true};
 const proj=id=>id===HOME_ID?HOME:S.projects.find(p=>p.id===id);
 const isFinished=it=>it.type==='purchase'?it.status==='arrived':!!it.done;
 const activeProjects=()=>S.projects.filter(p=>!p.archived);
+const cat=id=>S.categories.find(c=>c.id===id);
 
 function fmtStamp(ms){const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}
 function fmtTime(t){if(!t)return '';let [h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+(m?':'+pad(m):'')+ap}
@@ -652,11 +669,37 @@ function viewToday(){
 function viewProjects(){
   const act=activeProjects(),arch=S.projects.filter(p=>p.archived);
   const prow=p=>{const st=stats(p);return `<button class="prow" data-act="open-project" data-pid="${p.id}" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><i class="dot" style="background:${p.color};width:10px;height:10px;box-shadow:0 0 8px ${p.color}"></i><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">${st.open} open${st.openSpend?` · <span class="price">${money(st.openSpend)}</span> to buy`:''}${st.total?` · ${st.pct}%`:''}</div><div class="bar"><i style="width:${st.pct}%"></i></div></div><span class="chev">${I.chev}</span></button>`};
-  let html=`<div class="hero"><div class="date mono">${act.length} active</div><h1>Projects</h1></div>`;
-  html+=act.length?`<div class="list" data-sort="projects">${act.map(prow).join('')}</div>`:`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
-  html+=`<div style="height:12px"></div><button class="btn block" data-act="new-project">${I.plus}New project</button>`;
+  let html=`<div class="hero"><div class="date mono">${act.length} active${S.categories.length?` · ${S.categories.length} categor${S.categories.length===1?'y':'ies'}`:''}</div><h1>Projects</h1></div>`;
+  if(!act.length&&!S.categories.length)html+=`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
+  html+=`<div id="cats">`;
+  S.categories.forEach(c=>{
+    const ps=act.filter(p=>p.categoryId===c.id);
+    const items=S.items.filter(i=>ps.some(p=>p.id===i.projectId));
+    const pct=items.length?Math.round(items.filter(isFinished).length/items.length*100):0;
+    html+=`<div class="cat" data-cid="${c.id}"><div class="cat-head" data-act="cat-toggle" data-cid="${c.id}"><span class="cat-chev ${c.collapsed?'':'open'}">${I.chev}</span><span class="cat-name">${esc(c.name)}</span><span class="cat-meta">${ps.length}${items.length?` · ${pct}%`:''}</span><button class="icon-btn cat-more" data-act="cat-menu" data-cid="${c.id}" aria-label="Category options">${I.dots}</button></div>
+      ${c.collapsed?'':`<div class="list cat-list" data-sort="projects" data-cat="${c.id}">${ps.map(prow).join('')||`<div class="drop-hint">Drag a project here, or pick this category when editing a project.</div>`}</div>`}</div>`;
+  });
+  html+=`</div>`;
+  const loose=act.filter(p=>!p.categoryId||!cat(p.categoryId));
+  if(loose.length||S.categories.length)html+=`${S.categories.length?`<div class="cat-head plain"><span class="cat-name">Unsorted</span><span class="cat-meta">${loose.length}</span></div>`:''}<div class="list" data-sort="projects" data-cat="">${loose.map(prow).join('')||`<div class="drop-hint">Drag a project here to take it out of its category.</div>`}</div>`;
+  html+=`<div class="btn-row" style="margin-top:14px"><button class="btn" data-act="new-project">${I.plus}New project</button><button class="btn" data-act="new-category">${I.folderPlus}New category</button></div>`;
   if(arch.length)html+=`<div style="height:22px"></div><button class="txt-btn" data-act="toggle-archived">${ui.showArchived?'Hide':'Show'} archived (${arch.length})</button>${ui.showArchived?`<div class="list" style="margin-top:8px;opacity:.75">${arch.map(prow).join('')}</div>`:''}`;
   return html;
+}
+function openCategoryForm(id){
+  const c=id?cat(id):null;
+  openSheet(`<form data-form="category" data-cid="${c?c.id:''}">${sheetHead(c?'Category':'New category')}
+    <label class="field"><span>Name</span><input class="input" name="name" value="${esc(c?c.name:'')}" placeholder="Home Improvement" required></label>
+    ${c?`<button type="button" class="btn block" data-act="cat-new-project" data-cid="${c.id}" style="margin-bottom:10px">${I.plus}New project in this category</button>`:''}
+    <div class="btn-row">${c?`<button type="button" class="btn danger" data-act="cat-delete" data-cid="${c.id}">${I.trash}</button>`:''}<button type="submit" class="btn primary" style="flex:3">${c?'Save':'Create category'}</button></div>
+    ${c?`<div class="small" style="margin-top:10px">Deleting a category keeps its projects. They move to Unsorted.</div>`:''}</form>`);
+  if(!c)setTimeout(()=>{const n=document.querySelector('[data-form=category] [name=name]');n&&n.focus()},50);
+}
+function saveCategory(form){
+  const name=(new FormData(form).get('name')||'').trim();if(!name){toast('Give the category a name.');return}
+  const id=form.dataset.cid;
+  if(id){cat(id).name=name}else S.categories.push({id:uid(),name,collapsed:false});
+  save();closeSheet();render();toast(id?'Category saved':'Category created');
 }
 
 function viewProject(){
@@ -823,14 +866,15 @@ function runParse(text){
   const res=Parser.parse(text,S.projects.filter(p=>!p.archived),{defaultProjectId:onHome?HOME_ID:ctx,noMatch:onHome,defaultType:buyCtx?'purchase':null});
   if(res.commands.some(c=>c.cmd==='undo')&&!res.items.length){undoBatch();return}
   if(!res.items.length&&!res.commands.length){toast("Jarvis didn't find anything to add.");return}
-  RV={items:res.items.map(i=>({...i,status:i.status||'needed'})),commands:res.commands.filter(c=>c.cmd==='newProject'),text};
+  if(!res.items.length&&res.commands.length===1&&res.commands[0].cmd==='newCategory'){S.categories.push({id:uid(),name:res.commands[0].name,collapsed:false});save();ui.tab='projects';ui.projectId=null;closeSheet();render();toast('Category created');return}
+  RV={items:res.items.map(i=>({...i,status:i.status||'needed'})),commands:res.commands.filter(c=>c.cmd==='newProject'||c.cmd==='newCategory'),text};
   renderReview();
 }
 function renderReview(){
-  const temp=RV.commands.map(c=>({id:c.id,name:c.name,color:'var(--accent)'}));
+  const temp=RV.commands.filter(c=>c.cmd==='newProject').map(c=>({id:c.id,name:c.name,color:'var(--accent)'}));
   const nameOf=id=>{const p=proj(id)||temp.find(t=>t.id===id);return p?p.name:null};
   const colorOf=id=>{const p=proj(id)||temp.find(t=>t.id===id);return p?p.color:null};
-  const cmds=RV.commands.map((c,j)=>`<div class="rv cmd">${I.projects}<span class="grow">New project <b>${esc(c.name)}</b></span><button class="icon-btn" data-act="rv-cmd-remove" data-c="${j}" aria-label="Remove">${I.x}</button></div>`).join('');
+  const cmds=RV.commands.map((c,j)=>`<div class="rv cmd">${I.projects}<span class="grow">${c.cmd==='newCategory'?'New category':'New project'} <b>${esc(c.name)}</b></span><button class="icon-btn" data-act="rv-cmd-remove" data-c="${j}" aria-label="Remove">${I.x}</button></div>`).join('');
   const items=RV.items.map((it,i)=>{
     const pn=nameOf(it.projectId);
     return `<div class="rv" data-i="${i}">
@@ -851,8 +895,9 @@ function renderReview(){
 }
 function saveReview(){
   const newIds={},projIds=[],itemIds=[];
-  RV.commands.forEach(c=>{const id=uid();newIds[c.id]=id;projIds.push(id);S.projects.push({id,name:c.name,nicknames:[],color:COLORS[S.projects.length%COLORS.length],archived:false,created:Date.now()})});
-  const tempIds=new Set(RV.commands.map(c=>c.id));
+  RV.commands.filter(c=>c.cmd==='newCategory').forEach(c=>S.categories.push({id:uid(),name:c.name,collapsed:false}));
+  RV.commands.filter(c=>c.cmd==='newProject').forEach(c=>{const id=uid();newIds[c.id]=id;projIds.push(id);S.projects.push({id,name:c.name,nicknames:[],color:COLORS[S.projects.length%COLORS.length],archived:false,created:Date.now()})});
+  
   let base=Date.now();
   RV.items.forEach((r,k)=>{
     let pid=r.projectId||null;if(pid&&pid.startsWith('new-'))pid=newIds[pid]||null;if(pid&&!proj(pid))pid=null;
@@ -862,7 +907,7 @@ function saveReview(){
   });
   lastBatch={itemIds,projIds};
   const n=itemIds.length+projIds.length;RV=null;save();closeSheet();render();
-  toast(itemIds.length?'Saved':'Project created','Undo',undoBatch);
+  toast(itemIds.length?'Saved':projIds.length?'Project created':'Category created',itemIds.length||projIds.length?'Undo':'',undoBatch);
 }
 function addHomeItem(text){
   let t=text.replace(/\s+/g,' ').trim().replace(/[.]+$/,'');
@@ -998,7 +1043,8 @@ function buildDoc({kind,scope,done}){
   const m=document.createElement('canvas').getContext('2d');
   const t=todayStr();
   let groups=[HOME,...activeProjects(),...S.projects.filter(p=>p.archived),{id:null,name:'Unsorted',color:'#9aa3af'}];
-  if(scope)groups=groups.filter(g=>g.id===scope);
+  if(scope&&scope.startsWith('cat:')){const cid=scope.slice(4);groups=groups.filter(g=>g.categoryId===cid)}
+  else if(scope)groups=groups.filter(g=>g.id===scope);
   const SO={needed:0,ordered:1,arrived:2};
   const purch=g=>S.items.filter(i=>(i.projectId||null)===g.id&&i.type==='purchase'&&(done||i.status!=='arrived')).sort((a,b)=>SO[a.status]-SO[b.status]||a.order-b.order);
   const todos=g=>S.items.filter(i=>(i.projectId||null)===g.id&&i.type!=='purchase'&&(done||!i.done)).sort((a,b)=>(!!a.done-!!b.done)||byDue(a,b));
@@ -1031,7 +1077,7 @@ function buildDoc({kind,scope,done}){
     :[['Open to-dos',openT],['Overdue',overdue,overdue?DC.danger:null],['Still to buy',money(openBuy)]];
   blocks.unshift(summaryBlock(st));
   const title=kind==='purchases'?'Purchase list':kind==='todos'?'To-do list':'Project breakdown';
-  return {title,scopeLabel:scope?(proj(scope)?.name||'Unsorted'):'All projects',blocks,rows};
+  return {title,scopeLabel:scope?(scope.startsWith('cat:')?(cat(scope.slice(4))?.name||'Category'):(proj(scope)?.name||'Unsorted')):'All projects',blocks,rows};
 }
 let logoImg=null;
 async function getLogo(){if(logoImg)return logoImg;const im=new Image();im.src='icons/icon-192.png';try{await im.decode();logoImg=im}catch(e){}return logoImg}
@@ -1089,7 +1135,7 @@ async function exportList(fmt){
   toast('Preparing…');
   try{await document.fonts.load(`500 24px 'DM Mono'`)}catch(e){}
   const logo=await getLogo();
-  const slug=doc.title.toLowerCase().replace(/[^a-z]+/g,'-')+(ui.exp.scope?'-'+(proj(ui.exp.scope)?.name||'unsorted').toLowerCase().replace(/[^a-z0-9]+/g,'-'):'')+'-'+todayStr();
+  const slug=doc.title.toLowerCase().replace(/[^a-z]+/g,'-')+(ui.exp.scope?'-'+doc.scopeLabel.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'')+'-'+todayStr();
   let blob,name;
   if(fmt==='pdf'){
     const pages=paginate(doc.blocks);const out=[];
@@ -1111,7 +1157,7 @@ function openExportSheet(){
   sheetIsExport=true;const e=ui.exp;
   openSheet(`${sheetHead('Download a list')}
     <div class="field"><span>What to include</span><div class="seg" style="margin:0">${[['todos','To-dos'],['purchases','Purchases'],['both','Both']].map(([v,l])=>`<button class="${e.kind===v?'on':''}" data-act="exp-kind" data-v="${v}">${l}</button>`).join('')}</div></div>
-    <label class="field"><span>Project</span><select data-exp="scope"><option value="">All projects</option>${S.projects.map(p=>`<option value="${p.id}" ${p.id===e.scope?'selected':''}>${esc(p.name)}${p.archived?' (archived)':''}</option>`).join('')}</select></label>
+    <label class="field"><span>Project</span><select data-exp="scope"><option value="">All projects</option>${S.categories.map(c=>`<option value="cat:${c.id}" ${e.scope==='cat:'+c.id?'selected':''}>Category: ${esc(c.name)}</option>`).join('')}${S.projects.map(p=>`<option value="${p.id}" ${p.id===e.scope?'selected':''}>${esc(p.name)}${p.archived?' (archived)':''}</option>`).join('')}</select></label>
     <div class="toggle-row"><span>Include finished items</span><button type="button" class="switch ${e.done?'on':''}" data-act="exp-done" aria-label="Include finished items"></button></div>
     <div class="btn-row" style="margin-top:10px"><button class="btn" data-act="exp-photo">${I.photo}Photo</button><button class="btn primary" data-act="exp-pdf">${I.file}PDF</button></div>
     <div class="small" style="margin-top:12px">Opens the share sheet. Choose <b>Save Image</b> for the photo or <b>Save to Files</b> for the PDF, or send it straight to someone.</div>`,()=>{sheetIsExport=false});
@@ -1120,14 +1166,16 @@ let sheetIsExport=false;
 
 /* projects */
 let PEDIT=null;
-function openProjectForm(id){
+function openProjectForm(id,presetCat){
   const p=id?proj(id):null;PEDIT=id||null;
+  const curCat=p?(p.categoryId||''):(presetCat||'');
   const color=p?p.color:COLORS[S.projects.length%COLORS.length];
   const st=p?stats(p):null;
   openSheet(`<form data-form="project" id="projForm">${sheetHead(p?'Edit project':'New project')}
     <label class="field"><span>Name</span><input class="input" name="name" value="${esc(p?p.name:'')}" placeholder="Kitchen Remodel" required></label>
     <label class="field"><span>Nicknames (comma separated)</span><input class="input" name="nicknames" value="${esc(p?(p.nicknames||[]).join(', '):'')}" placeholder="kitchen, reno"></label>
     <div class="small" style="margin:-6px 0 14px">Say a name or nickname and Jarvis files things here. Misheard versions that are one or two letters off still match.</div>
+    <div class="field"><span>Category</span><div class="chips" style="margin:0;padding:0" id="catChips">${[...S.categories.map(c=>[c.id,c.name]),['','Unsorted']].map(([v,l])=>`<button type="button" class="chip ${v===curCat?'accent':''}" data-act="pick-cat" data-v="${v}">${esc(l)}</button>`).join('')}<button type="button" class="chip" data-act="pick-cat-new" style="border-style:dashed">+ New</button></div><input type="hidden" name="categoryId" value="${curCat}"></div>
     <div class="field"><span>Color</span><div class="swatches">${COLORS.map(c=>`<button type="button" class="swatch ${c===color?'on':''}" style="background:${c}" data-act="swatch" data-c="${c}" aria-label="Color"></button>`).join('')}</div><input type="hidden" name="color" value="${color}"></div>
     ${p?`<div class="toggle-row"><span>Archived</span><button type="button" class="switch ${p.archived?'on':''}" data-act="switch" data-name="archived" aria-label="Archived"></button></div>`:''}
     <div class="btn-row" style="margin-top:12px">${p?`<button type="button" class="btn danger" data-act="project-delete">${I.trash}</button>`:''}<button type="submit" class="btn primary" style="flex:3">${p?'Save':'Create project'}</button></div>
@@ -1137,9 +1185,9 @@ function openProjectForm(id){
 function saveProject(form){
   const f=new FormData(form);const name=(f.get('name')||'').trim();if(!name){toast('Give the project a name.');return}
   const nicknames=String(f.get('nicknames')||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const color=f.get('color');
-  if(PEDIT){const p=proj(PEDIT);Object.assign(p,{name,nicknames,color,archived:!!form.querySelector('[data-name=archived]')?.classList.contains('on')})}
-  else{const p={id:uid(),name,nicknames,color,archived:false,created:Date.now()};S.projects.push(p);ui.tab='projects';ui.projectId=p.id;ui.projTab='tasks'}
+  const color=f.get('color');const categoryId=f.get('categoryId')||null;
+  if(PEDIT){const p=proj(PEDIT);Object.assign(p,{name,nicknames,color,categoryId,archived:!!form.querySelector('[data-name=archived]')?.classList.contains('on')})}
+  else{const p={id:uid(),name,nicknames,color,categoryId,archived:false,created:Date.now()};S.projects.push(p);ui.tab='projects';ui.projectId=p.id;ui.projTab='tasks'}
   save();closeSheet();render();toast(PEDIT?'Project saved':'Project created');
 }
 function deleteProject(){
@@ -1170,7 +1218,7 @@ function openSettings(){
       <p><b>Purchases:</b> buy, order, pick up, "need a…", or a price ("$70", "seventy bucks").</p>
       <p><b>Reminders:</b> "remind me", "don't forget".</p>
       <p><b>Dates:</b> today, tomorrow, Friday, next week, in 3 days, Dec 3, end of the month. <b>Times:</b> at 3pm, morning, tonight.</p>
-      <p><b>Rearrange:</b> press and hold an item or project, then drag it.</p>
+      <p><b>Rearrange:</b> press and hold an item, project or category, then drag it. Drag a project into another category to move it.</p>
       <p><b>One at a time:</b> each capture adds a single item. Add the next one after you save.</p>
       <p><b>Commands:</b> "new project called Garden", "undo".</p></div>
     <div class="divider"></div>
@@ -1247,6 +1295,16 @@ document.addEventListener('click',e=>{
     case 'toggle-home-done':ui.homeDone=!ui.homeDone;render();break;
     case 'toggle-archived':ui.showArchived=!ui.showArchived;render();break;
     case 'new-project':openProjectForm();break;
+    case 'new-category':openCategoryForm();break;
+    case 'cat-toggle':{if(e.target.closest('.cat-more'))break;const c=cat(el.dataset.cid);if(c){c.collapsed=!c.collapsed;save(false);render()}break}
+    case 'cat-menu':openCategoryForm(el.dataset.cid);break;
+    case 'cat-new-project':{const cid=el.dataset.cid;openProjectForm(null,cid);break}
+    case 'cat-delete':{const c=cat(el.dataset.cid);if(!c)break;if(!confirm(`Delete the "${c.name}" category? Its projects stay, under Unsorted.`))break;
+      S.projects.forEach(p=>{if(p.categoryId===c.id)p.categoryId=null});S.categories=S.categories.filter(x=>x.id!==c.id);save();closeSheet();render();toast('Category deleted');break}
+    case 'pick-cat':{const f=el.closest('form');f.querySelectorAll('#catChips .chip').forEach(x=>x.classList.remove('accent'));el.classList.add('accent');f.querySelector('[name=categoryId]').value=el.dataset.v;break}
+    case 'pick-cat-new':{const name=(prompt('Name the new category')||'').trim();if(!name)break;const c={id:uid(),name,collapsed:false};S.categories.push(c);save(false);
+      const f=el.closest('form');f.querySelectorAll('#catChips .chip').forEach(x=>x.classList.remove('accent'));
+      const b=document.createElement('button');b.type='button';b.className='chip accent';b.dataset.act='pick-cat';b.dataset.v=c.id;b.textContent=name;el.parentElement.insertBefore(b,el.parentElement.querySelector('[data-v=""]'));f.querySelector('[name=categoryId]').value=c.id;break}
     case 'edit-project':openProjectForm(ui.projectId);break;
     case 'project-delete':deleteProject();break;
     case 'swatch':{const f=el.closest('form');f.querySelectorAll('.swatch').forEach(s=>s.classList.remove('on'));el.classList.add('on');f.querySelector('[name=color]').value=el.dataset.c;break}
@@ -1285,6 +1343,7 @@ document.addEventListener('submit',e=>{
   if(f.dataset.form==='quick'){const inp=f.querySelector('input');const t=inp.value.trim();if(!t)return;inp.value='';inp.blur();runParse(t)}
   else if(f.dataset.form==='edit')saveEdit(f);
   else if(f.dataset.form==='project')saveProject(f);
+  else if(f.dataset.form==='category')saveCategory(f);
 });
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -1312,6 +1371,8 @@ function cancelLP(){if(lp){clearTimeout(lp.t);lp=null}}
 view.addEventListener('touchstart',e=>{
   let wrap,list;
   const prow=e.target.closest('.list[data-sort="projects"] > .prow');
+  const chead=e.target.closest('.cat-head[data-cid]');
+  if(chead&&!e.target.closest('.cat-more')){wrap=chead.parentElement;list=wrap.parentElement;const t=e.touches[0];cancelLP();lp={t:setTimeout(()=>{lp=null;startDrag(wrap)},420),x:t.clientX,y:t.clientY};return}
   if(prow){wrap=prow;list=prow.parentElement}
   else{const row=e.target.closest('.swipe .row');if(!row||e.target.closest('.assign')||e.target.closest('button'))return;wrap=row.parentElement;list=wrap.parentElement}
   if(!list||!list.hasAttribute('data-sort'))return;
@@ -1332,8 +1393,20 @@ function startDrag(wrap){
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
 }
 function moveDrag(y){
-  const {wrap,list}=drag;
+  let {wrap,list}=drag;
   if(y<110)window.scrollBy(0,-12);else if(y>innerHeight-150)window.scrollBy(0,12);
+  if(wrap.classList.contains('cat')){
+    const cs=[...list.children].filter(el=>el!==wrap&&el.classList.contains('cat'));let b=null;
+    for(const el of cs){const r=el.getBoundingClientRect();if(y<r.top+Math.min(r.height/2,40)){b=el;break}}
+    if(b){if(wrap.nextElementSibling!==b)list.insertBefore(wrap,b)}else if(list.lastElementChild!==wrap)list.appendChild(wrap);
+    return;
+  }
+  if(wrap.classList.contains('prow')){
+    const lists=[...document.querySelectorAll('#view .list[data-sort="projects"]')];
+    const target=lists.find(l=>{const r=l.getBoundingClientRect();return y>=r.top-14&&y<=r.bottom+14});
+    if(target&&target!==list){target.appendChild(wrap);drag.list=list=target}
+    lists.forEach(l=>l.classList.toggle('drop-target',l===list&&l.dataset.cat!==undefined));
+  }
   const sibs=[...list.children].filter(el=>el!==wrap&&(el.classList.contains('swipe')||el.classList.contains('prow')));
   let before=null;
   for(const el of sibs){const r=el.getBoundingClientRect();if(y<r.top+r.height/2){before=el;break}}
@@ -1344,8 +1417,16 @@ function endDrag(){
   const {wrap,list}=drag;drag=null;
   wrap.classList.remove('lifted');document.body.classList.remove('is-dragging');
   swipeJustEnded=true;setTimeout(()=>swipeJustEnded=false,350);
+  if(wrap.classList.contains('cat')){
+    const ids=[...list.children].filter(el=>el.classList.contains('cat')).map(el=>el.dataset.cid);
+    S.categories=ids.map(id=>cat(id)).filter(Boolean).concat(S.categories.filter(c=>!ids.includes(c.id)));
+    save();render();return;
+  }
   if(list.dataset.sort==='projects'){
-    const ids=[...list.children].filter(el=>el.classList.contains('prow')).map(el=>el.dataset.pid);
+    const ids=[];
+    document.querySelectorAll('#view .list[data-sort="projects"]').forEach(l=>{
+      l.querySelectorAll(':scope > .prow').forEach(el=>{const p=S.projects.find(x=>x.id===el.dataset.pid);if(p){if(l.dataset.cat!==undefined)p.categoryId=l.dataset.cat||null;ids.push(p.id)}});
+    });
     const moved=ids.map(id=>S.projects.find(p=>p.id===id)).filter(Boolean);
     S.projects=[...moved,...S.projects.filter(p=>!ids.includes(p.id))];
     save();render();return;

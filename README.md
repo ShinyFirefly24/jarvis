@@ -21,6 +21,17 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 
 Home is a quick checklist: tap the mic, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap the circle to check it off.
 
+## Categories
+
+Categories group projects on the Projects tab (for example, "Home Improvement" holding Garden, Kitchen and Garage).
+
+- **New category** button at the bottom of Projects, or say "new category called Home Improvement".
+- Put a project in one by picking it in the project's **Category** chips, or press, hold and **drag** the project into the category.
+- **Tap** a category's header to fold or unfold it. Jarvis remembers.
+- **Press and hold** a header and drag to reorder categories.
+- Tap **···** on a header to rename it, add a project to it, or delete it. Deleting a category never deletes its projects; they move to Unsorted at the bottom of the list.
+- Download a list for a whole category from the download button.
+
 ## Talking to Jarvis
 
 Tap the robot button in the middle of the bottom bar, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
