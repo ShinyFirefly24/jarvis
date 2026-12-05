@@ -25,7 +25,7 @@ Home is a quick checklist: tap the mic, then type or talk, and it's added straig
 
 Categories group projects on the Projects tab (for example, "Home Improvement" holding Garden, Kitchen and Garage).
 
-- **New category** button at the bottom of Projects, or say "new category called Home Improvement".
+- **+ Category** button next to the Projects title, or say "new category called Home Improvement".
 - Put a project in one by picking it in the project's **Category** chips, or press, hold and **drag** the project into the category.
 - **Tap** a category's header to fold or unfold it. Jarvis remembers.
 - **Press and hold** a header and drag to reorder categories.

@@ -205,10 +205,16 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .input,.field select,.field textarea{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
 .input:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{height:48px;border-radius:14px;padding:0 18px;font-weight:600;font-size:16px;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn{height:48px;border-radius:14px;padding:0 14px;white-space:nowrap;min-width:0;font-weight:600;font-size:16px;background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:0 0 18px var(--glow)}
 .btn.danger{background:var(--danger-soft);color:var(--danger)}
 .btn.block{width:100%}
+.title-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title-row h1{flex:none}
+.title-acts{display:flex;gap:6px;flex:none}
+.pill-btn{height:34px;padding:0 12px;border-radius:999px;background:var(--surface2);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
+.pill-btn:active{background:var(--accent-soft)}
+@media (max-width:350px){.pill-btn{padding:0 9px;font-size:13px}.title-row h1{font-size:24px}.title-acts{gap:4px}}
 .btn-row{display:flex;gap:10px;margin-top:6px}
 .btn-row .btn{flex:1}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
@@ -528,7 +534,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.5.1';
+const VERSION='1.5.3';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -669,7 +675,7 @@ function viewToday(){
 function viewProjects(){
   const act=activeProjects(),arch=S.projects.filter(p=>p.archived);
   const prow=p=>{const st=stats(p);return `<button class="prow" data-act="open-project" data-pid="${p.id}" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><i class="dot" style="background:${p.color};width:10px;height:10px;box-shadow:0 0 8px ${p.color}"></i><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">${st.open} open${st.openSpend?` · <span class="price">${money(st.openSpend)}</span> to buy`:''}${st.total?` · ${st.pct}%`:''}</div><div class="bar"><i style="width:${st.pct}%"></i></div></div><span class="chev">${I.chev}</span></button>`};
-  let html=`<div class="hero"><div class="date mono">${act.length} active${S.categories.length?` · ${S.categories.length} categor${S.categories.length===1?'y':'ies'}`:''}</div><h1>Projects</h1></div>`;
+  let html=`<div class="hero"><div class="date mono">${act.length} active${S.categories.length?` · ${S.categories.length} categor${S.categories.length===1?'y':'ies'}`:''}</div><div class="title-row"><h1>Projects</h1><div class="title-acts"><button class="pill-btn" data-act="new-project">+ Project</button><button class="pill-btn" data-act="new-category">+ Category</button></div></div></div>`;
   if(!act.length&&!S.categories.length)html+=`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
   html+=`<div id="cats">`;
   S.categories.forEach(c=>{
@@ -682,7 +688,6 @@ function viewProjects(){
   html+=`</div>`;
   const loose=act.filter(p=>!p.categoryId||!cat(p.categoryId));
   if(loose.length||S.categories.length)html+=`${S.categories.length?`<div class="cat-head plain"><span class="cat-name">Unsorted</span><span class="cat-meta">${loose.length}</span></div>`:''}<div class="list" data-sort="projects" data-cat="">${loose.map(prow).join('')||`<div class="drop-hint">Drag a project here to take it out of its category.</div>`}</div>`;
-  html+=`<div class="btn-row" style="margin-top:14px"><button class="btn" data-act="new-project">${I.plus}New project</button><button class="btn" data-act="new-category">${I.folderPlus}New category</button></div>`;
   if(arch.length)html+=`<div style="height:22px"></div><button class="txt-btn" data-act="toggle-archived">${ui.showArchived?'Hide':'Show'} archived (${arch.length})</button>${ui.showArchived?`<div class="list" style="margin-top:8px;opacity:.75">${arch.map(prow).join('')}</div>`:''}`;
   return html;
 }
