@@ -70,11 +70,20 @@ Tap the **download icon** at the top (next to Settings) to save or share a list.
 
 ## Reminders
 
-iPhones pause web apps in the background, so Jarvis can't send notifications on its own. For anything with a date:
+Phones don't let web apps send alerts on their own, so Jarvis puts timed items into your calendar and the calendar alerts you, even when Jarvis is closed.
 
-- Open the item and tap **Apple Calendar** (or **Google**) to add it to your calendar. The calendar handles the alarm: 15 minutes before for a timed item, 9am on the day for an all-day item.
-- Today always shows overdue and due-today items first.
-- In Settings you can turn on the **icon badge**, which shows how many items are due. It updates whenever you open the app.
+**Set it up once:** Settings → **Reminders**
+- **Phone calendar** (default on iPhone) adds the event to Apple Calendar, or to your Android calendar app. The alert time you pick is built into the event.
+- **Google Calendar** (default on Android) opens Google Calendar with the event filled in. It uses Google Calendar's own alert setting.
+- Pick the **alert time**: at the time, 5, 15 or 30 minutes before, 1 hour before, or 1 day before.
+- **Turn on "Remind me" for items with a time** is on by default.
+
+**Using it:** say or type something with a time, like "Kitchen, call the contractor tomorrow at 10am". On the Check and save card the **Remind me** chip is already lit. Tap **Save**:
+- *iPhone, phone calendar:* a calendar preview appears. Tap **Add to Calendar** (or **Add All**).
+- *Android, Google Calendar:* Google Calendar opens with the event. Tap **Save**.
+- *Android, phone calendar:* the file downloads. Tap it in the download notification and choose your calendar app.
+
+For an item you already saved: open it and tap **Add reminder**. There's also a link to use the other calendar instead.
 
 ## Back up your data
 
