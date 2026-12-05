@@ -210,11 +210,12 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .btn.danger{background:var(--danger-soft);color:var(--danger)}
 .btn.block{width:100%}
 .title-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.title-row h1{flex:none}
+.title-row h1{flex:none;font-size:28px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sticky-title{position:sticky;top:var(--top-h,64px);z-index:15;margin:-12px -16px 10px;padding:6px 16px 10px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .title-acts{display:flex;gap:6px;flex:none}
 .pill-btn{height:34px;padding:0 12px;border-radius:999px;background:var(--surface2);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
 .pill-btn:active{background:var(--accent-soft)}
-@media (max-width:350px){.pill-btn{padding:0 9px;font-size:13px}.title-row h1{font-size:24px}.title-acts{gap:4px}}
+@media (max-width:350px){.pill-btn{padding:0 9px;font-size:13px}.title-row h1{font-size:24px!important}.title-acts{gap:4px}}
 .btn-row{display:flex;gap:10px;margin-top:6px}
 .btn-row .btn{flex:1}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
@@ -534,7 +535,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.5.3';
+const VERSION='1.5.4';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -675,7 +676,7 @@ function viewToday(){
 function viewProjects(){
   const act=activeProjects(),arch=S.projects.filter(p=>p.archived);
   const prow=p=>{const st=stats(p);return `<button class="prow" data-act="open-project" data-pid="${p.id}" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><i class="dot" style="background:${p.color};width:10px;height:10px;box-shadow:0 0 8px ${p.color}"></i><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">${st.open} open${st.openSpend?` · <span class="price">${money(st.openSpend)}</span> to buy`:''}${st.total?` · ${st.pct}%`:''}</div><div class="bar"><i style="width:${st.pct}%"></i></div></div><span class="chev">${I.chev}</span></button>`};
-  let html=`<div class="hero"><div class="date mono">${act.length} active${S.categories.length?` · ${S.categories.length} categor${S.categories.length===1?'y':'ies'}`:''}</div><div class="title-row"><h1>Projects</h1><div class="title-acts"><button class="pill-btn" data-act="new-project">+ Project</button><button class="pill-btn" data-act="new-category">+ Category</button></div></div></div>`;
+  let html=`<div class="hero"><div class="date mono">${act.length} active${S.categories.length?` · ${S.categories.length} categor${S.categories.length===1?'y':'ies'}`:''}</div></div><div class="title-row sticky-title"><h1>Projects</h1><div class="title-acts"><button class="pill-btn" data-act="new-project">+ Project</button><button class="pill-btn" data-act="new-category">+ Category</button></div></div>`;
   if(!act.length&&!S.categories.length)html+=`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
   html+=`<div id="cats">`;
   S.categories.forEach(c=>{
@@ -1459,6 +1460,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 let lastDay=todayStr();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){swReg&&swReg.update().catch(()=>{});lastDay=todayStr();if(!document.body.classList.contains('sheet-open'))render();updateBadge()}});
 
+const setTopH=()=>document.documentElement.style.setProperty('--top-h',document.querySelector('.top').offsetHeight+'px');setTopH();addEventListener('resize',setTopH);
 $('#btnSettings').innerHTML=I.gear;$('#btnExport').innerHTML=I.download;
 applyTheme();render();updateBadge();
 </script>
