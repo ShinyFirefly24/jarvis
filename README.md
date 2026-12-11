@@ -19,7 +19,7 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 
 **Home** is for tasks outside your projects. Anything added on Home stays there, even if you name a project. Finished items hide under **Show finished**, where each one has a delete button. If something on a project is overdue or due today, it also shows at the bottom of Home under **Due in projects**.
 
-Home is a quick checklist: tap the mic, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap the circle to check it off.
+Home is a quick checklist: tap the robot, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap a to-do to edit it. Tap the circle to check it off.
 
 ## Categories
 
@@ -31,6 +31,10 @@ Categories group projects on the Projects tab (for example, "Home Improvement" h
 - **Press and hold** a header and drag to reorder categories.
 - Tap **···** on a header to rename it, add a project to it, or delete it. Deleting a category never deletes its projects; they move to Unsorted at the bottom of the list.
 - Download a list for a whole category from the download button.
+
+## Quick add bars
+
+The add bars at the top of a project and of To Buy save straight away, with no Check and save step. Jarvis still picks up dates, prices, stores and project names. Tap the item afterwards to edit anything else.
 
 ## Talking to Jarvis
 

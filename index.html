@@ -539,7 +539,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.6.2';
+const VERSION='1.6.5';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -676,7 +676,7 @@ function viewToday(){
   const projDue=S.items.filter(i=>i.projectId&&i.projectId!==HOME_ID&&!isFinished(i)&&i.due&&i.due<=t).sort(byDue);
   const unsorted=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
   let html=`<div class="hero"><div class="date mono">${now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><h1>${greeting()}</h1></div>`;
-  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list" data-sort>${open.map(i=>rowHTML(i,{hideProject:true,noEdit:true,bell:true})).join('')}</div></section>`
+  html+=open.length?`<section class="sec"><h2 class="sec-h"><span>To-do</span><span class="count">${open.length}</span></h2><div class="list" data-sort>${open.map(i=>rowHTML(i,{hideProject:true,bell:true})).join('')}</div></section>`
     :`<div class="empty"><h3>All systems clear</h3>Nothing on your list.</div>`;
   if(done.length)html+=`<button class="txt-btn" data-act="toggle-home-done" style="margin:-8px 2px 10px">${ui.homeDone?'Hide':'Show'} finished (${done.length})</button>${ui.homeDone?`<div class="list" style="margin-bottom:22px">${done.map(i=>rowHTML(i,{hideProject:true,del:true,noEdit:true})).join('')}</div>`:''}`;
   if(projDue.length)html+=section('Due in projects',projDue,{cls:projDue.some(i=>i.due<t)?'danger':''});
@@ -878,7 +878,7 @@ function startListening(){
 
 /* review */
 let RV=null;
-function runParse(text){
+function runParse(text,direct){
   const ctx=ui.tab==='projects'&&ui.projectId?ui.projectId:null;
   const buyCtx=ui.tab==='buy'||(ui.tab==='projects'&&ui.projectId&&ui.projTab==='buy');
   const onHome=ui.tab==='today';
@@ -886,7 +886,8 @@ function runParse(text){
   if(res.commands.some(c=>c.cmd==='undo')&&!res.items.length){undoBatch();return}
   if(!res.items.length&&!res.commands.length){toast("Jarvis didn't find anything to add.");return}
   if(!res.items.length&&res.commands.length===1&&res.commands[0].cmd==='newCategory'){S.categories.push({id:uid(),name:res.commands[0].name,collapsed:false});save();ui.tab='projects';ui.projectId=null;closeSheet();render();toast('Category created');return}
-  RV={items:res.items.map(i=>({...i,status:i.status||'needed',remind:!!(i.due&&i.time&&remAuto())})),commands:res.commands.filter(c=>c.cmd==='newProject'||c.cmd==='newCategory'),text};
+  RV={items:res.items.map(i=>({...i,status:i.status||'needed',remind:!direct&&!!(i.due&&i.time&&remAuto())})),commands:res.commands.filter(c=>c.cmd==='newProject'||c.cmd==='newCategory'),text};
+  if(direct){saveReview();const n=$('#quickInput');n&&n.focus();return}
   renderReview();
 }
 function renderReview(){
@@ -926,7 +927,7 @@ function saveReview(){
   });
   lastBatch={itemIds,projIds};
   const n=itemIds.length+projIds.length;RV=null;save();closeSheet();render();
-  toast(itemIds.length?'Saved':projIds.length?'Project created':'Category created',itemIds.length||projIds.length?'Undo':'',undoBatch);
+  if(!itemIds.length)toast(projIds.length?'Project created':'Category created');
   if(toRemind.length)addReminder(toRemind[0]);
 }
 function addHomeItem(text){
@@ -935,7 +936,6 @@ function addHomeItem(text){
   const ho=S.items.filter(i=>i.projectId===HOME_ID).map(i=>+i.order||0);
   const it={id:uid(),type:'task',title:t,projectId:HOME_ID,due:null,time:null,flag:false,done:false,doneAt:null,notes:'',price:null,store:'',link:'',status:'needed',created:Date.now(),order:ho.length?Math.min(...ho)-1:Date.now()};
   S.items.push(it);lastBatch={itemIds:[it.id],projIds:[]};save();render();
-  toast('Added','Undo',undoBatch);
 }
 function undoBatch(){
   if(!lastBatch){toast('Nothing to undo.');return}
@@ -973,7 +973,7 @@ function saveEdit(form){
   it.flag=form.querySelector('[data-name=flag]').classList.contains('on');
   if(it.type==='purchase'){const pr=parseFloat(String(f.get('price')).replace(/[$,]/g,''));it.price=isNaN(pr)?null:pr;const ns=f.get('status')||'needed';if(ns==='ordered'&&it.status!=='ordered')it.orderedAt=Date.now();if(ns==='needed')it.orderedAt=null;it.status=ns;it.store=(f.get('store')||'').trim();it.link=(f.get('link')||'').trim();it.doneAt=it.status==='arrived'?(it.doneAt||Date.now()):null}
   else if(!it.status)it.status='needed';
-  save();closeSheet();render();toast('Saved');
+  save();closeSheet();render();
 }
 
 /* calendar */
@@ -1392,7 +1392,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   const f=e.target;e.preventDefault();
   if(f.dataset.form==='quick-home'){const inp=f.querySelector('input');const t=inp.value.trim();if(!t)return;addHomeItem(t);const n=$('#quickInput');n&&n.focus();return}
-  if(f.dataset.form==='quick'){const inp=f.querySelector('input');const t=inp.value.trim();if(!t)return;inp.value='';inp.blur();runParse(t)}
+  if(f.dataset.form==='quick'){const inp=f.querySelector('input');const t=inp.value.trim();if(!t)return;inp.value='';runParse(t,true)}
   else if(f.dataset.form==='edit')saveEdit(f);
   else if(f.dataset.form==='project')saveProject(f);
   else if(f.dataset.form==='category')saveCategory(f);
