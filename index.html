@@ -59,6 +59,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .wordmark{font-family:'DM Mono',ui-monospace,monospace;font-weight:500;font-size:17px;letter-spacing:.32em;text-shadow:0 0 14px var(--glow)}
 .icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--text2)}
 .icon-btn:active{background:var(--surface2)}
+.hdr-btn{position:relative}
+.hdr-btn.on{color:var(--accent)}
+.hdr-btn .badge{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;line-height:17px;font-weight:600;text-align:center}
 
 main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .banner{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:4px 16px 8px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);color:var(--accent);font-size:14px;text-align:left}
@@ -273,7 +276,7 @@ body.is-dragging{overflow:hidden;touch-action:none}
 <body>
 <header class="top">
   <div class="brand"><img src="icons/icon-192.png" alt=""><span class="wordmark">JARVIS</span></div>
-  <div style="display:flex;gap:2px"><button class="icon-btn" data-act="export-list" aria-label="Download a list" id="btnExport"></button><button class="icon-btn" data-act="settings" aria-label="Settings" id="btnSettings"></button></div>
+  <div style="display:flex;gap:2px"><button class="icon-btn hdr-btn" data-act="tab" data-tab="unsorted" aria-label="Unsorted" id="btnUnsorted"></button><button class="icon-btn" data-act="export-list" aria-label="Download a list" id="btnExport"></button><button class="icon-btn" data-act="settings" aria-label="Settings" id="btnSettings"></button></div>
 </header>
 <div id="banner"></div>
 <main id="view"></main>
@@ -539,7 +542,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.6.5';
+const VERSION='1.7.0';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -578,6 +581,7 @@ const I={
   file:P('<path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>'),
   dots:P('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
   folderPlus:P('<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M12 10.5v5M9.5 13h5"/>'),
+  flask:P('<path d="M9.5 3.5h5M10.5 3.5v5.5L5.2 18a1.8 1.8 0 0 0 1.6 2.6h10.4a1.8 1.8 0 0 0 1.6-2.6L13.5 9V3.5"/><path d="M7.6 14.5h8.8"/>'),
   key:P('<rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.5h8"/>'),
 };
 
@@ -612,6 +616,11 @@ const proj=id=>id===HOME_ID?HOME:S.projects.find(p=>p.id===id);
 const isFinished=it=>it.type==='purchase'?it.status==='arrived':!!it.done;
 const activeProjects=()=>S.projects.filter(p=>!p.archived);
 const cat=id=>S.categories.find(c=>c.id===id);
+const inProj=()=>ui.tab==='projects'||ui.tab==='research';
+const secKind=()=>ui.tab==='research'?'research':'project';
+const kindOf=x=>x&&x.kind==='research'?'research':'project';
+const tabFor=x=>kindOf(x)==='research'?'research':'projects';
+const SEC={project:{title:'Projects',one:'Project',none:'No projects yet',blurb:'Projects hold your tasks and purchases.'},research:{title:'Research',one:'Research',none:'No research yet',blurb:'Research topics hold your tasks and purchases.'}};
 
 function fmtStamp(ms){const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}
 const IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -684,21 +693,22 @@ function viewToday(){
 }
 
 function viewProjects(){
-  const act=activeProjects(),arch=S.projects.filter(p=>p.archived);
+  const K=secKind(),L=SEC[K],same=x=>kindOf(x)===K;
+  const act=activeProjects().filter(same),arch=S.projects.filter(p=>p.archived&&same(p)),cats=S.categories.filter(same);
   const prow=p=>{const st=stats(p);return `<button class="prow" data-act="open-project" data-pid="${p.id}" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><i class="dot" style="background:${p.color};width:10px;height:10px;box-shadow:0 0 8px ${p.color}"></i><div class="grow"><div class="pname">${esc(p.name)}</div><div class="pmeta">${st.open} open${st.openSpend?` · <span class="price">${money(st.openSpend)}</span> to buy`:''}${st.total?` · ${st.pct}%`:''}</div><div class="bar"><i style="width:${st.pct}%"></i></div></div><span class="chev">${I.chev}</span></button>`};
-  let html=`<div class="hero"><div class="date mono">${act.length} active${S.categories.length?` · ${S.categories.length} categor${S.categories.length===1?'y':'ies'}`:''}</div></div><div class="title-row sticky-title"><h1>Projects</h1><div class="title-acts"><button class="pill-btn" data-act="new-project">+ Project</button><button class="pill-btn" data-act="new-category">+ Category</button></div></div>`;
-  if(!act.length&&!S.categories.length)html+=`<div class="empty"><h3>No projects yet</h3>Projects hold your tasks and purchases.</div>`;
+  let html=`<div class="hero"><div class="date mono">${act.length} active${cats.length?` · ${cats.length} categor${cats.length===1?'y':'ies'}`:''}</div></div><div class="title-row sticky-title"><h1>${L.title}</h1><div class="title-acts"><button class="pill-btn" data-act="new-project">+ ${L.one}</button><button class="pill-btn" data-act="new-category">+ Category</button></div></div>`;
+  if(!act.length&&!cats.length)html+=`<div class="empty"><h3>${L.none}</h3>${L.blurb}</div>`;
   html+=`<div id="cats">`;
-  S.categories.forEach(c=>{
+  cats.forEach(c=>{
     const ps=act.filter(p=>p.categoryId===c.id);
     const items=S.items.filter(i=>ps.some(p=>p.id===i.projectId));
     const pct=items.length?Math.round(items.filter(isFinished).length/items.length*100):0;
     html+=`<div class="cat" data-cid="${c.id}"><div class="cat-head" data-act="cat-toggle" data-cid="${c.id}"><span class="cat-chev ${c.collapsed?'':'open'}">${I.chev}</span><span class="cat-name">${esc(c.name)}</span><span class="cat-meta">${ps.length}${items.length?` · ${pct}%`:''}</span><button class="icon-btn cat-more" data-act="cat-menu" data-cid="${c.id}" aria-label="Category options">${I.dots}</button></div>
-      ${c.collapsed?'':`<div class="list cat-list" data-sort="projects" data-cat="${c.id}">${ps.map(prow).join('')||`<div class="drop-hint">Drag a project here, or pick this category when editing a project.</div>`}</div>`}</div>`;
+      ${c.collapsed?'':`<div class="list cat-list" data-sort="projects" data-cat="${c.id}">${ps.map(prow).join('')||`<div class="drop-hint">Drag here, or pick this category when editing.</div>`}</div>`}</div>`;
   });
   html+=`</div>`;
   const loose=act.filter(p=>!p.categoryId||!cat(p.categoryId));
-  if(loose.length||S.categories.length)html+=`${S.categories.length?`<div class="cat-head plain"><span class="cat-name">Unsorted</span><span class="cat-meta">${loose.length}</span></div>`:''}<div class="list" data-sort="projects" data-cat="">${loose.map(prow).join('')||`<div class="drop-hint">Drag a project here to take it out of its category.</div>`}</div>`;
+  if(loose.length||cats.length)html+=`${cats.length?`<div class="cat-head plain"><span class="cat-name">Unsorted</span><span class="cat-meta">${loose.length}</span></div>`:''}<div class="list" data-sort="projects" data-cat="">${loose.map(prow).join('')||`<div class="drop-hint">Drag here to take it out of its category.</div>`}</div>`;
   if(arch.length)html+=`<div style="height:22px"></div><button class="txt-btn" data-act="toggle-archived">${ui.showArchived?'Hide':'Show'} archived (${arch.length})</button>${ui.showArchived?`<div class="list" style="margin-top:8px;opacity:.75">${arch.map(prow).join('')}</div>`:''}`;
   return html;
 }
@@ -706,7 +716,7 @@ function openCategoryForm(id){
   const c=id?cat(id):null;
   openSheet(`<form data-form="category" data-cid="${c?c.id:''}">${sheetHead(c?'Category':'New category')}
     <label class="field"><span>Name</span><input class="input" name="name" value="${esc(c?c.name:'')}" placeholder="Home Improvement" required></label>
-    ${c?`<button type="button" class="btn block" data-act="cat-new-project" data-cid="${c.id}" style="margin-bottom:10px">${I.plus}New project in this category</button>`:''}
+    ${c?`<button type="button" class="btn block" data-act="cat-new-project" data-cid="${c.id}" style="margin-bottom:10px">${I.plus}New ${SEC[kindOf(c)].one.toLowerCase()} in this category</button>`:''}
     <div class="btn-row">${c?`<button type="button" class="btn danger" data-act="cat-delete" data-cid="${c.id}">${I.trash}</button>`:''}<button type="submit" class="btn primary" style="flex:3">${c?'Save':'Create category'}</button></div>
     ${c?`<div class="small" style="margin-top:10px">Deleting a category keeps its projects. They move to Unsorted.</div>`:''}</form>`);
   if(!c)setTimeout(()=>{const n=document.querySelector('[data-form=category] [name=name]');n&&n.focus()},50);
@@ -714,7 +724,7 @@ function openCategoryForm(id){
 function saveCategory(form){
   const name=(new FormData(form).get('name')||'').trim();if(!name){toast('Give the category a name.');return}
   const id=form.dataset.cid;
-  if(id){cat(id).name=name}else S.categories.push({id:uid(),name,collapsed:false});
+  if(id){cat(id).name=name}else S.categories.push({id:uid(),name,collapsed:false,kind:secKind()});
   save();closeSheet();render();toast(id?'Category saved':'Category created');
 }
 
@@ -774,7 +784,8 @@ function viewUnsorted(){
 function renderTabbar(){
   const n=S.items.filter(i=>!i.projectId&&!isFinished(i)).length;
   const t=(id,icon,label,badge)=>`<button class="tab ${ui.tab===id?'on':''}" data-act="tab" data-tab="${id}">${icon}<span>${label}</span>${badge?`<span class="badge">${badge}</span>`:''}</button>`;
-  $('#tabbar').innerHTML=t('today',I.home,'Home')+t('projects',I.projects,'Projects')+`<button class="mic" data-act="capture" aria-label="Tell Jarvis">${ROBOT}</button>`+t('buy',I.bag,'To Buy')+t('unsorted',I.tray,'Unsorted',n);
+  $('#tabbar').innerHTML=t('today',I.home,'Home')+t('projects',I.projects,'Projects')+`<button class="mic" data-act="capture" aria-label="Tell Jarvis">${ROBOT}</button>`+t('buy',I.bag,'To Buy')+t('research',I.flask,'Research');
+  $('#btnUnsorted').innerHTML=I.tray+(n?`<span class="badge">${n}</span>`:'');$('#btnUnsorted').classList.toggle('on',ui.tab==='unsorted');
 }
 function renderBanner(){
   let html='';
@@ -787,7 +798,7 @@ function renderBanner(){
 }
 function needsBackup(){const st=S.settings;return st.dirty&&S.items.length>0&&(Date.now()-(st.lastBackup||st.firstUse||Date.now()))>7*864e5}
 function render(){
-  const v=ui.tab==='today'?viewToday():ui.tab==='projects'?(ui.projectId?viewProject():viewProjects()):ui.tab==='buy'?viewBuy():viewUnsorted();
+  const v=ui.tab==='today'?viewToday():inProj()?(ui.projectId?viewProject():viewProjects()):ui.tab==='buy'?viewBuy():viewUnsorted();
   $('#view').innerHTML=v;renderTabbar();renderBanner();
 }
 
@@ -850,7 +861,7 @@ function projectOptions(sel,extra=[]){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let srWorks=SR?null:false,rec=null;
 function openCapture(prefill){
-  const ctx=ui.tab==='projects'&&ui.projectId?proj(ui.projectId):ui.tab==='today'?HOME:null;
+  const ctx=inProj()&&ui.projectId?proj(ui.projectId):ui.tab==='today'?HOME:null;
   if(ctx&&ctx.virtual){
     openSheet(`<div class="cap">${sheetHead('Add to Home')}
       <label class="field"><textarea id="capText" placeholder="Tap the microphone key on your keyboard and talk…" autocapitalize="sentences">${esc(prefill||'')}</textarea></label>
@@ -879,13 +890,13 @@ function startListening(){
 /* review */
 let RV=null;
 function runParse(text,direct){
-  const ctx=ui.tab==='projects'&&ui.projectId?ui.projectId:null;
-  const buyCtx=ui.tab==='buy'||(ui.tab==='projects'&&ui.projectId&&ui.projTab==='buy');
+  const ctx=inProj()&&ui.projectId?ui.projectId:null;
+  const buyCtx=ui.tab==='buy'||(inProj()&&ui.projectId&&ui.projTab==='buy');
   const onHome=ui.tab==='today';
   const res=Parser.parse(text,S.projects.filter(p=>!p.archived),{defaultProjectId:onHome?HOME_ID:ctx,noMatch:onHome,defaultType:buyCtx?'purchase':null});
   if(res.commands.some(c=>c.cmd==='undo')&&!res.items.length){undoBatch();return}
   if(!res.items.length&&!res.commands.length){toast("Jarvis didn't find anything to add.");return}
-  if(!res.items.length&&res.commands.length===1&&res.commands[0].cmd==='newCategory'){S.categories.push({id:uid(),name:res.commands[0].name,collapsed:false});save();ui.tab='projects';ui.projectId=null;closeSheet();render();toast('Category created');return}
+  if(!res.items.length&&res.commands.length===1&&res.commands[0].cmd==='newCategory'){S.categories.push({id:uid(),name:res.commands[0].name,collapsed:false,kind:secKind()});save();ui.tab=secKind()==='research'?'research':'projects';ui.projectId=null;closeSheet();render();toast('Category created');return}
   RV={items:res.items.map(i=>({...i,status:i.status||'needed',remind:!direct&&!!(i.due&&i.time&&remAuto())})),commands:res.commands.filter(c=>c.cmd==='newProject'||c.cmd==='newCategory'),text};
   if(direct){saveReview();const n=$('#quickInput');n&&n.focus();return}
   renderReview();
@@ -915,8 +926,8 @@ function renderReview(){
 }
 function saveReview(){
   const newIds={},projIds=[],itemIds=[],toRemind=[];
-  RV.commands.filter(c=>c.cmd==='newCategory').forEach(c=>S.categories.push({id:uid(),name:c.name,collapsed:false}));
-  RV.commands.filter(c=>c.cmd==='newProject').forEach(c=>{const id=uid();newIds[c.id]=id;projIds.push(id);S.projects.push({id,name:c.name,nicknames:[],color:COLORS[S.projects.length%COLORS.length],archived:false,created:Date.now()})});
+  RV.commands.filter(c=>c.cmd==='newCategory').forEach(c=>S.categories.push({id:uid(),name:c.name,collapsed:false,kind:secKind()}));
+  RV.commands.filter(c=>c.cmd==='newProject').forEach(c=>{const id=uid();newIds[c.id]=id;projIds.push(id);S.projects.push({id,name:c.name,nicknames:[],color:COLORS[S.projects.length%COLORS.length],archived:false,created:Date.now(),kind:secKind()})});
   
   let base=Date.now();
   RV.items.forEach((r,k)=>{
@@ -1186,7 +1197,7 @@ async function exportList(fmt){
   hideToast();await shareOrDownload(blob,name);
 }
 function openExportSheet(){
-  if(!ui.exp||!sheetIsExport){ui.exp={kind:ui.tab==='buy'?'purchases':(ui.tab==='projects'&&ui.projectId)?'both':'todos',scope:ui.tab==='projects'&&ui.projectId?ui.projectId:'',done:false}}
+  if(!ui.exp||!sheetIsExport){ui.exp={kind:ui.tab==='buy'?'purchases':(inProj()&&ui.projectId)?'both':'todos',scope:inProj()&&ui.projectId?ui.projectId:'',done:false}}
   sheetIsExport=true;const e=ui.exp;
   openSheet(`${sheetHead('Download a list')}
     <div class="field"><span>What to include</span><div class="seg" style="margin:0">${[['todos','To-dos'],['purchases','Purchases'],['both','Both']].map(([v,l])=>`<button class="${e.kind===v?'on':''}" data-act="exp-kind" data-v="${v}">${l}</button>`).join('')}</div></div>
@@ -1201,27 +1212,29 @@ let sheetIsExport=false;
 let PEDIT=null;
 function openProjectForm(id,presetCat){
   const p=id?proj(id):null;PEDIT=id||null;
+  const K=p?kindOf(p):presetCat&&cat(presetCat)?kindOf(cat(presetCat)):secKind();
   const curCat=p?(p.categoryId||''):(presetCat||'');
   const color=p?p.color:COLORS[S.projects.length%COLORS.length];
   const st=p?stats(p):null;
-  openSheet(`<form data-form="project" id="projForm">${sheetHead(p?'Edit project':'New project')}
+  openSheet(`<form data-form="project" id="projForm">${sheetHead(p?(K==='research'?'Edit research':'Edit project'):(K==='research'?'New research':'New project'))}
     <label class="field"><span>Name</span><input class="input" name="name" value="${esc(p?p.name:'')}" placeholder="Kitchen Remodel" required></label>
     <label class="field"><span>Nicknames (comma separated)</span><input class="input" name="nicknames" value="${esc(p?(p.nicknames||[]).join(', '):'')}" placeholder="kitchen, reno"></label>
     <div class="small" style="margin:-6px 0 14px">Say a name or nickname and Jarvis files things here. Misheard versions that are one or two letters off still match.</div>
-    <div class="field"><span>Category</span><div class="chips" style="margin:0;padding:0" id="catChips">${[...S.categories.map(c=>[c.id,c.name]),['','Unsorted']].map(([v,l])=>`<button type="button" class="chip ${v===curCat?'accent':''}" data-act="pick-cat" data-v="${v}">${esc(l)}</button>`).join('')}<button type="button" class="chip" data-act="pick-cat-new" style="border-style:dashed">+ New</button></div><input type="hidden" name="categoryId" value="${curCat}"></div>
+    <div class="field"><span>Category</span><div class="chips" style="margin:0;padding:0" id="catChips">${[...S.categories.filter(c=>kindOf(c)===K).map(c=>[c.id,c.name]),['','Unsorted']].map(([v,l])=>`<button type="button" class="chip ${v===curCat?'accent':''}" data-act="pick-cat" data-v="${v}">${esc(l)}</button>`).join('')}<button type="button" class="chip" data-act="pick-cat-new" style="border-style:dashed">+ New</button></div><input type="hidden" name="categoryId" value="${curCat}"></div>
+    ${p?`<div class="field"><span>Section</span><div class="seg" style="margin:0" id="kindSeg">${[['project','Projects'],['research','Research']].map(([v,l])=>`<button type="button" class="${K===v?'on':''}" data-act="pick-kind" data-v="${v}">${l}</button>`).join('')}</div></div>`:''}<input type="hidden" name="kind" value="${K}">
     <div class="field"><span>Color</span><div class="swatches">${COLORS.map(c=>`<button type="button" class="swatch ${c===color?'on':''}" style="background:${c}" data-act="swatch" data-c="${c}" aria-label="Color"></button>`).join('')}</div><input type="hidden" name="color" value="${color}"></div>
     ${p?`<div class="toggle-row"><span>Archived</span><button type="button" class="switch ${p.archived?'on':''}" data-act="switch" data-name="archived" aria-label="Archived"></button></div>`:''}
-    <div class="btn-row" style="margin-top:12px">${p?`<button type="button" class="btn danger" data-act="project-delete">${I.trash}</button>`:''}<button type="submit" class="btn primary" style="flex:3">${p?'Save':'Create project'}</button></div>
+    <div class="btn-row" style="margin-top:12px">${p?`<button type="button" class="btn danger" data-act="project-delete">${I.trash}</button>`:''}<button type="submit" class="btn primary" style="flex:3">${p?'Save':K==='research'?'Create':'Create project'}</button></div>
     ${p&&st.total?`<div class="small" style="margin-top:10px">${st.total} item${st.total>1?'s':''} in this project.</div>`:''}</form>`);
   if(!p)setTimeout(()=>{},0);
 }
 function saveProject(form){
   const f=new FormData(form);const name=(f.get('name')||'').trim();if(!name){toast('Give the project a name.');return}
   const nicknames=String(f.get('nicknames')||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const color=f.get('color');const categoryId=f.get('categoryId')||null;
-  if(PEDIT){const p=proj(PEDIT);Object.assign(p,{name,nicknames,color,categoryId,archived:!!form.querySelector('[data-name=archived]')?.classList.contains('on')})}
-  else{const p={id:uid(),name,nicknames,color,categoryId,archived:false,created:Date.now()};S.projects.push(p);ui.tab='projects';ui.projectId=p.id;ui.projTab='tasks'}
-  save();closeSheet();render();toast(PEDIT?'Project saved':'Project created');
+  const color=f.get('color');const kind=f.get('kind')==='research'?'research':'project';let categoryId=f.get('categoryId')||null;if(categoryId&&kindOf(cat(categoryId))!==kind)categoryId=null;
+  if(PEDIT){const p=proj(PEDIT);Object.assign(p,{name,nicknames,color,categoryId,kind,archived:!!form.querySelector('[data-name=archived]')?.classList.contains('on')})}
+  else{const p={id:uid(),name,nicknames,color,categoryId,kind,archived:false,created:Date.now()};S.projects.push(p);ui.tab=tabFor(p);ui.projectId=p.id;ui.projTab='tasks'}
+  save();closeSheet();render();if(PEDIT){const p=proj(PEDIT);if(p&&inProj()&&ui.tab!==tabFor(p)){ui.tab=tabFor(p)}}toast(PEDIT?'Saved':'Created');
 }
 function deleteProject(){
   const p=proj(PEDIT);if(!p)return;const n=S.items.filter(i=>i.projectId===p.id).length;
@@ -1308,7 +1321,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const act=el.dataset.act;const sw=el.closest('.swipe');const id=sw&&sw.dataset.id;
   switch(act){
-    case 'tab':ui.tab=el.dataset.tab;if(ui.tab!=='projects'||el.closest('.tabbar'))ui.projectId=null;ui.reorder=false;render();window.scrollTo(0,0);break;
+    case 'tab':ui.tab=el.dataset.tab;if(!inProj()||el.closest('.tabbar'))ui.projectId=null;ui.reorder=false;render();window.scrollTo(0,0);break;
     case 'capture':openCapture();break;
     case 'settings':openSettings();break;
     case 'close-sheet':if(WHEN){const w=WHEN;WHEN=null;w.onCancel();break}closeSheet();break;
@@ -1319,7 +1332,7 @@ document.addEventListener('click',e=>{
     case 'up':moveItem(id,-1);break;
     case 'down':moveItem(id,1);break;
     case 'assign':{const it=S.items.find(i=>i.id===id);if(it){it.projectId=el.dataset.pid;save();render();toast(`Filed under ${proj(el.dataset.pid).name}`,'Undo',()=>{it.projectId=null;save();render()})}break}
-    case 'open-project':ui.tab='projects';ui.projectId=el.dataset.pid;ui.projTab='tasks';ui.reorder=false;render();window.scrollTo(0,0);break;
+    case 'open-project':ui.tab=tabFor(proj(el.dataset.pid));ui.projectId=el.dataset.pid;ui.projTab='tasks';ui.reorder=false;render();window.scrollTo(0,0);break;
     case 'back':ui.projectId=null;ui.reorder=false;render();break;
     case 'proj-tab':ui.projTab=el.dataset.v;ui.reorder=false;render();break;
     case 'reorder':ui.reorder=!ui.reorder;render();break;
@@ -1340,8 +1353,9 @@ document.addEventListener('click',e=>{
     case 'cat-new-project':{const cid=el.dataset.cid;openProjectForm(null,cid);break}
     case 'cat-delete':{const c=cat(el.dataset.cid);if(!c)break;if(!confirm(`Delete the "${c.name}" category? Its projects stay, under Unsorted.`))break;
       S.projects.forEach(p=>{if(p.categoryId===c.id)p.categoryId=null});S.categories=S.categories.filter(x=>x.id!==c.id);save();closeSheet();render();toast('Category deleted');break}
+    case 'pick-kind':{const f=el.closest('form');f.querySelectorAll('#kindSeg button').forEach(x=>x.classList.toggle('on',x===el));f.querySelector('[name=kind]').value=el.dataset.v;break}
     case 'pick-cat':{const f=el.closest('form');f.querySelectorAll('#catChips .chip').forEach(x=>x.classList.remove('accent'));el.classList.add('accent');f.querySelector('[name=categoryId]').value=el.dataset.v;break}
-    case 'pick-cat-new':{const name=(prompt('Name the new category')||'').trim();if(!name)break;const c={id:uid(),name,collapsed:false};S.categories.push(c);save(false);
+    case 'pick-cat-new':{const name=(prompt('Name the new category')||'').trim();if(!name)break;const c={id:uid(),name,collapsed:false,kind:el.closest('form').querySelector('[name=kind]').value};S.categories.push(c);save(false);
       const f=el.closest('form');f.querySelectorAll('#catChips .chip').forEach(x=>x.classList.remove('accent'));
       const b=document.createElement('button');b.type='button';b.className='chip accent';b.dataset.act='pick-cat';b.dataset.v=c.id;b.textContent=name;el.parentElement.insertBefore(b,el.parentElement.querySelector('[data-v=""]'));f.querySelector('[name=categoryId]').value=c.id;break}
     case 'edit-project':openProjectForm(ui.projectId);break;

@@ -21,6 +21,12 @@ Your projects, to-dos, and things to buy, sorted from what you say. It runs enti
 
 Home is a quick checklist: tap the robot, then type or talk, and it's added straight to the list, exactly as written, with no review step. Tap a to-do to edit it. Tap the circle to check it off.
 
+## Research
+
+The **Research** tab at the bottom works exactly like Projects: research topics with tasks, purchases, categories, dragging, archiving and downloads. Use **+ Research** to add one. To move something between Projects and Research, edit it and change **Section**.
+
+**Unsorted** now lives in the top bar, to the left of the download and settings buttons. The red number shows how many items are waiting.
+
 ## Categories
 
 Categories group projects on the Projects tab (for example, "Home Improvement" holding Garden, Kitchen and Garage).
