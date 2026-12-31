@@ -101,7 +101,8 @@ main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .prow.lifted+.prow,.prow+.prow.lifted{border-top-color:transparent}
 .swipe.lifted .row{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:14px;transition:background .15s}
 .swipe.lifted+.swipe .row,.swipe+.swipe.lifted .row{border-top-color:transparent}
-body.is-dragging{overflow:hidden;touch-action:none}
+body.is-dragging{touch-action:none;-webkit-user-select:none;user-select:none}
+.cat-head.drop-into{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:12px}
 .check{width:24px;height:24px;border-radius:50%;border:1.6px solid var(--text3);display:grid;place-items:center;flex:none;color:transparent}
 .check svg.i{width:14px;height:14px;stroke-width:2.6}
 .row.is-done .check{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -542,7 +543,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.7.0';
+const VERSION='1.7.1';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -1454,15 +1455,27 @@ view.addEventListener('touchmove',e=>{
 },{passive:false});
 view.addEventListener('touchend',()=>{cancelLP();if(drag)endDrag()});
 view.addEventListener('touchcancel',()=>{cancelLP();if(drag)endDrag()});
-view.addEventListener('contextmenu',e=>{if(e.target.closest('.swipe'))e.preventDefault()});
+view.addEventListener('contextmenu',e=>{if(e.target.closest('.swipe,.prow,.cat-head')||drag||lp)e.preventDefault()});
+let dragY=0,dragRaf=0;
+function dragBounds(){
+  const st=document.querySelector('.sticky-title');const top=st?st.getBoundingClientRect().bottom:document.querySelector('.top').getBoundingClientRect().bottom;
+  const tb=document.getElementById('tabbar').getBoundingClientRect().top;return [top,tb];
+}
+function dragLoop(){
+  if(!drag){dragRaf=0;return}
+  const [top,bot]=dragBounds();const zone=44;let v=0;
+  if(dragY<top+zone)v=-Math.ceil((top+zone-dragY)/6);else if(dragY>bot-zone)v=Math.ceil((dragY-(bot-zone))/6);
+  if(v){const se=document.scrollingElement;const before=se.scrollTop;se.scrollTop+=Math.max(-18,Math.min(18,v));if(se.scrollTop!==before)moveDrag(dragY,true)}
+  dragRaf=requestAnimationFrame(dragLoop);
+}
 function startDrag(wrap){
   drag={wrap,list:wrap.parentElement};
+  if(!dragRaf)dragRaf=requestAnimationFrame(dragLoop);
   wrap.classList.add('lifted');document.body.classList.add('is-dragging');
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
 }
 function moveDrag(y){
-  let {wrap,list}=drag;
-  if(y<110)window.scrollBy(0,-12);else if(y>innerHeight-150)window.scrollBy(0,12);
+  dragY=y;let {wrap,list}=drag;
   if(wrap.classList.contains('cat')){
     const cs=[...list.children].filter(el=>el!==wrap&&el.classList.contains('cat'));let b=null;
     for(const el of cs){const r=el.getBoundingClientRect();if(y<r.top+Math.min(r.height/2,40)){b=el;break}}
@@ -1472,6 +1485,10 @@ function moveDrag(y){
   if(wrap.classList.contains('prow')){
     const lists=[...document.querySelectorAll('#view .list[data-sort="projects"]')];
     const target=lists.find(l=>{const r=l.getBoundingClientRect();return y>=r.top-14&&y<=r.bottom+14});
+    const fold=[...document.querySelectorAll('#view .cat-head[data-cid]')].find(h=>{if(!h.parentElement.querySelector('.cat-list')){const r=h.getBoundingClientRect();return y>=r.top-6&&y<=r.bottom+6}return false});
+    document.querySelectorAll('#view .cat-head.drop-into').forEach(h=>h.classList.toggle('drop-into',h===fold));
+    if(fold){fold.classList.add('drop-into');drag.into=fold.dataset.cid;lists.forEach(l=>l.classList.remove('drop-target'));return}
+    drag.into=null;
     if(target&&target!==list){target.appendChild(wrap);drag.list=list=target}
     lists.forEach(l=>l.classList.toggle('drop-target',l===list&&l.dataset.cat!==undefined));
   }
@@ -1482,8 +1499,10 @@ function moveDrag(y){
   else if(list.lastElementChild!==wrap)list.appendChild(wrap);
 }
 function endDrag(){
-  const {wrap,list}=drag;drag=null;
+  const {wrap,list,into}=drag;drag=null;
   wrap.classList.remove('lifted');document.body.classList.remove('is-dragging');
+  document.querySelectorAll('#view .drop-into,#view .drop-target').forEach(el=>el.classList.remove('drop-into','drop-target'));
+  if(into&&wrap.classList.contains('prow')){const pr=S.projects.find(x=>x.id===wrap.dataset.pid);if(pr){pr.categoryId=into;swipeJustEnded=true;setTimeout(()=>swipeJustEnded=false,350);save();render();toast('Moved to '+(cat(into)?.name||'category'));return}}
   swipeJustEnded=true;setTimeout(()=>swipeJustEnded=false,350);
   if(wrap.classList.contains('cat')){
     const ids=[...list.children].filter(el=>el.classList.contains('cat')).map(el=>el.dataset.cid);

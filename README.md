@@ -32,7 +32,7 @@ The **Research** tab at the bottom works exactly like Projects: research topics 
 Categories group projects on the Projects tab (for example, "Home Improvement" holding Garden, Kitchen and Garage).
 
 - **+ Category** button next to the Projects title, or say "new category called Home Improvement".
-- Put a project in one by picking it in the project's **Category** chips, or press, hold and **drag** the project into the category.
+- Put a project in one by picking it in the project's **Category** chips, or press, hold and **drag** the project into the category. You can drop it onto a folded category's header too.
 - **Tap** a category's header to fold or unfold it. Jarvis remembers.
 - **Press and hold** a header and drag to reorder categories.
 - Tap **···** on a header to rename it, add a project to it, or delete it. Deleting a category never deletes its projects; they move to Unsorted at the bottom of the list.
