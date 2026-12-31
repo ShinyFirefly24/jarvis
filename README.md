@@ -27,6 +27,36 @@ The **Research** tab at the bottom works exactly like Projects: research topics 
 
 **Unsorted** now lives in the top bar, to the left of the download and settings buttons. The red number shows how many items are waiting.
 
+## Research notes
+
+Research topics are for collecting information, so they don't have Tasks, Purchases or Done. Each topic is a page of **note blocks**.
+
+- Tap **New note** to add one: an optional title and as much text as you want. Links typed into the text become tappable.
+- Inside a topic, tap the **robot** to dictate a note straight in.
+- Each note has **Photo** and **Link** buttons, so you can attach photos (camera or library) and links (with their own note) to that block.
+- Tap a note's text or pencil to edit it. Deleting a note also deletes its photos and links (with Undo).
+- **Press and hold** a note to drag it up or down. Photos and links inside a note can be dragged too.
+- The topic's **Library** tab (next to Notes) shows every photo and link from all its notes. Tap a photo and choose **Go to note**, or tap the note chip under a link, to jump back to the note it came from.
+- Project breakdown downloads (Both) include each topic's notes and their links.
+
+## Library: photos and links (projects)
+
+Tasks and purchases can carry their own photos and links: open one and use **Add photo** / **Add link** under "Photos and links". A small photo or link count shows on the row.
+
+The project's Library shows everything: photos and links added straight to the Library, plus those attached to its tasks and purchases. Attached ones are marked; tap a photo and choose **Go to task**, or tap the task chip under a link, to jump to it. If you move a task to another project, its photos and links go with it.
+
+
+Every project has a **Library** tab next to Tasks, Purchases and Done.
+
+- **+ Photo** opens your phone's picker: take a photo or choose from your library (several at once is fine). Jarvis shrinks each one to about 1600px so they stay small.
+- Tap a photo to see it full size, swipe or use the arrows to flip through, add a **caption**, **Save or share** it, or delete it (with Undo).
+- **+ Link** saves a URL exactly as entered, with an optional name and a **note**. Tap **Paste** to fill the URL from your clipboard. Tap a link to open it, or the pencil to edit it.
+- Pasting a link into a project's add bar opens the link form for you.
+- Press, hold and drag to rearrange photos or links.
+- Photos are copies: deleting one in Jarvis doesn't touch your camera roll.
+- **Backups include photos**, so backup files get bigger as you add photos.
+- Project breakdown downloads (Both) list each project's links. Photos aren't included in downloads.
+
 ## Categories
 
 Categories group projects on the Projects tab (for example, "Home Improvement" holding Garden, Kitchen and Garage).
