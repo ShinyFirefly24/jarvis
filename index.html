@@ -543,7 +543,7 @@ const Parser = (() => {
 
 <script>
 /* ======================= App ======================= */
-const VERSION='1.7.1';
+const VERSION='1.7.2';
 const KEY='jarvis.v1';
 const COLORS=['#7fd4ff','#a78bfa','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#94a3b8'];
 const STATUS={needed:'Needed',ordered:'Ordered',arrived:'Arrived'};
@@ -621,7 +621,7 @@ const inProj=()=>ui.tab==='projects'||ui.tab==='research';
 const secKind=()=>ui.tab==='research'?'research':'project';
 const kindOf=x=>x&&x.kind==='research'?'research':'project';
 const tabFor=x=>kindOf(x)==='research'?'research':'projects';
-const SEC={project:{title:'Projects',one:'Project',none:'No projects yet',blurb:'Projects hold your tasks and purchases.'},research:{title:'Research',one:'Research',none:'No research yet',blurb:'Research topics hold your tasks and purchases.'}};
+const SEC={project:{title:'Projects',one:'Project',none:'No projects yet',blurb:'Projects hold your tasks and purchases.'},research:{title:'Research',one:'Topic',none:'No research yet',blurb:'Research topics hold your tasks and purchases.'}};
 
 function fmtStamp(ms){const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}
 const IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

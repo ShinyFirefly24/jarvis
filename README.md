@@ -23,7 +23,7 @@ Home is a quick checklist: tap the robot, then type or talk, and it's added stra
 
 ## Research
 
-The **Research** tab at the bottom works exactly like Projects: research topics with tasks, purchases, categories, dragging, archiving and downloads. Use **+ Research** to add one. To move something between Projects and Research, edit it and change **Section**.
+The **Research** tab at the bottom works exactly like Projects: research topics with tasks, purchases, categories, dragging, archiving and downloads. Use **+ Topic** to add one. To move something between Projects and Research, edit it and change **Section**.
 
 **Unsorted** now lives in the top bar, to the left of the download and settings buttons. The red number shows how many items are waiting.
 
