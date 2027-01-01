@@ -27,13 +27,22 @@ The **Research** tab at the bottom works exactly like Projects: research topics 
 
 **Unsorted** now lives in the top bar, to the left of the download and settings buttons. The red number shows how many items are waiting.
 
+## Research: categories, topics and notes
+
+Research works like folders. A **category** is the main folder. **Topics** are subfolders inside it. **Notes** can go in a topic, or straight in the category with no topic.
+
+- Tap **+ Category** at the top to make a category.
+- Tap the **+** on a category's header to add a topic inside it. Unsorted has its own + for topics with no category.
+- Tap **+ Note** under a category to add a note that isn't in any topic. These show in the category's list under its topics. Press and hold one to drag it into a new order.
+- To move a note, open it and change **Topic**: pick any topic, or "No topic" to keep it loose in a category.
+
 ## Research notes
 
 Research topics are for collecting information, so they don't have Tasks, Purchases or Done. Each topic is a page of **note blocks**.
 
 - Tap **New note** to add one: an optional title and as much text as you want. Links typed into the text become tappable.
 - Inside a topic, tap the **robot** to dictate a note straight in.
-- Each note has **Photo** and **Link** buttons, so you can attach photos (camera or library) and links (with their own note) to that block.
+- The New note sheet has **Add photo** and **Add link**, so you can attach photos (camera or library) and links (with their own note) while you write. Every note on the page also keeps its **Photo** and **Link** buttons for adding more later.
 - Tap a note's text or pencil to edit it. Deleting a note also deletes its photos and links (with Undo).
 - **Press and hold** a note to drag it up or down. Photos and links inside a note can be dragged too.
 - The topic's **Library** tab (next to Notes) shows every photo and link from all its notes. Tap a photo and choose **Go to note**, or tap the note chip under a link, to jump back to the note it came from.
@@ -74,16 +83,21 @@ The add bars at the top of a project and of To Buy save straight away, with no C
 
 ## Talking to Jarvis
 
-Tap the robot button in the middle of the bottom bar, tap the **microphone key on your keyboard**, and talk. Then tap **Sort it**, check the cards, and tap **Save**. Nothing saves until you tap Save.
+Tap the robot button in the middle of the bottom bar, then type or tap the **microphone key on your keyboard** and talk. Jarvis doesn't sort anything for you. You choose where it goes in the same sheet, then tap **Save**.
 
-- **Name the project** anywhere in what you say (from any tab except Home), or a nickname you've set for it. Words that are a letter or two off still match ("kitchen re model" works for Kitchen Remodel).
-- **Purchases:** buy, order, pick up, "need a…", or any price ("$70", "seventy bucks"). Stores like Amazon, Target, or "from Adafruit" fill in the store.
-- **Reminders:** "remind me…", "don't forget…".
-- **Dates:** today, tonight, tomorrow, Friday, next Friday, next week, this weekend, in 3 days, Dec 3, the 15th, end of the month.
-- **Times:** at 3, at 3:30pm, noon, morning (9am), afternoon (2pm), evening or tonight (6pm).
-- **Urgent:** say "urgent", "asap", or "important" to flag it.
-- **One item per capture:** everything you say or type in one go becomes a single item. Save it, then add the next.
-- **Commands:** "new project called Garden", "undo".
+- **Type:** Task, Purchase or Reminder. Purchases also get Price and Store.
+- **Save to:** Home, Unsorted, or any project.
+- **Due date and time** (optional). Once a date is set you can add a calendar reminder.
+- **Flag as urgent.**
+
+The choices start out based on the page you're on:
+- **Home:** saves to Home as a task.
+- **Projects page, Unsorted:** saves to Unsorted as a task.
+- **Inside a project:** saves to that project. On its Purchases tab, it starts as a purchase.
+- **To Buy:** starts as a purchase in Unsorted.
+- **Research:** makes a note. Inside a topic it goes in that topic. On the Research page it starts in your first category with no topic. Change **Save to** to pick any topic or category.
+
+What you say is saved word for word as the title. The top **quick add bars** still sort what you type automatically (project names, prices, dates).
 
 There's also a **Listen** button in the mic panel. If iOS ever allows speech recognition inside home-screen apps, it lets you talk with one tap. If it doesn't work, Jarvis hides it and you keep using the keyboard mic.
 
